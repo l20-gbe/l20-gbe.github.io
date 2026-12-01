@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEURO-IQ | 절차적 지능 테스트 &amp; 두뇌 분석</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* 배경 플로팅 오브 애니메이션 */
+    .bg-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(85px);
+      opacity: 0.22;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 16s ease-in-out infinite alternate;
+    }
+    .bg-orb-1 {
+      top: -120px; left: -100px; width: 420px; height: 420px;
+      background: radial-gradient(circle, #38bdf8, transparent 70%);
+    }
+    .bg-orb-2 {
+      bottom: -140px; right: -120px; width: 480px; height: 480px;
+      background: radial-gradient(circle, #6366f1, transparent 70%);
+      animation-delay: -6s;
+      animation-duration: 20s;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(35px, 25px) scale(1.08); }
+      100% { transform: translate(-20px, 40px) scale(0.95); }
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+    }
+
+    /* 화면 전환: 페이드 + 줌인/줌아웃 */
+    .screen-enter {
+      animation: screenZoomFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .screen-exit {
+      animation: screenZoomFadeOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+      pointer-events: none;
+    }
+    @keyframes screenZoomFadeIn {
+      from { opacity: 0; transform: scale(0.94) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes screenZoomFadeOut {
+      from { opacity: 1; transform: scale(1) translateY(0); }
+      to { opacity: 0; transform: scale(0.95) translateY(-8px); }
+    }
+
+    /* 문제 카드 슬라이딩 전환 */
+    .slide-out-left {
+      animation: slideOutLeft 0.25s cubic-bezier(0.4, 0, 1, 1) forwards;
+      pointer-events: none;
+    }
+    .slide-in-right {
+      animation: slideInRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .slide-out-right {
+      animation: slideOutRight 0.25s cubic-bezier(0.4, 0, 1, 1) forwards;
+      pointer-events: none;
+    }
+    .slide-in-left {
+      animation: slideInLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes slideOutLeft {
+      from { opacity: 1; transform: translateX(0) scale(1); }
+      to { opacity: 0; transform: translateX(-48px) scale(0.97); }
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(48px) scale(0.97); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes slideOutRight {
+      from { opacity: 1; transform: translateX(0) scale(1); }
+      to { opacity: 0; transform: translateX(48px) scale(0.97); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-48px) scale(0.97); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    /* 순차적 줌인 + 페이드인 (행렬 셀, 보기 카드) */
+    .stagger-zoom {
+      opacity: 0;
+      animation: staggerZoomIn 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes staggerZoomIn {
+      from { opacity: 0; transform: scale(0.84) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* 보기 버튼 줌인/줌아웃 바운스 */
+    .option-btn {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .option-btn:hover {
+      transform: scale(1.03) translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.8);
+      background: rgba(30, 41, 59, 0.96);
+      box-shadow: 0 10px 28px -6px rgba(56, 189, 248, 0.28);
+    }
+    .option-btn.selected-bounce {
+      animation: selectBounce 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      border-color: #38bdf8 !important;
+      background: rgba(14, 165, 233, 0.2) !important;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35);
+    }
+    @keyframes selectBounce {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.94); }
+      75% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    /* 결과 배지 & 마커 팝업 */
+    .pop-zoom-in {
+      animation: popZoomIn 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes popZoomIn {
+      0% { opacity: 0; transform: scale(0.65); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* 분석 중 펄스 줌 로더 */
+    .pulse-ring {
+      animation: pulseZoom 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseZoom {
+      0%, 100% { transform: scale(0.92); opacity: 0.55; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    /* 정규분포 곡선 그리기 애니메이션 */
+    .bell-path-draw {
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: drawBell 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+    }
+    @keyframes drawBell {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* 아코디언 부드러운 열기/닫기 */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.28s ease;
+      opacity: 0;
+    }
+    .accordion-item.open .accordion-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+    .accordion-chevron {
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .accordion-item.open .accordion-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="relative min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#0b1120] to-slate-950 text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- 배경 플로팅 오브 -->
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+
+  <!-- 상단 네비게이션 -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md">
+    <div class="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <button id="homeLogoBtn" type="button" class="flex items-center gap-2.5 text-left transition hover:scale-[1.02] active:scale-95 focus:outline-none">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 shadow-lg shadow-sky-500/20">
+          <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-base font-extrabold tracking-tight text-white">NEURO-IQ</span>
+          <span class="block text-[11px] font-medium text-sky-400">절차적 지능 테스트 &amp; 분석</span>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2.5">
+        <div id="headerStatus" class="hidden items-center gap-2 text-xs sm:text-sm">
+          <span id="timerBadge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/90 px-3 py-1 font-mono font-semibold text-sky-300 transition-colors">
+            <svg class="h-3.5 w-3.5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="timerDisplay">00:45</span>
+          </span>
+        </div>
+        <!-- SFX 효과음 토글 버튼 -->
+        <button id="sfxToggleBtn" type="button" title="효과음 켜기/끄기" class="flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/90 px-3 py-1.5 text-xs font-semibold text-sky-300 transition duration-200 hover:scale-105 hover:border-sky-500/60 active:scale-95">
+          <svg id="sfxIconOn" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="sfxIconOff" class="hidden h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+          <span id="sfxLabel" class="hidden sm:inline">SFX ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="relative z-10 mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
+
+    <!-- ==================== 1. 시작 화면 ==================== -->
+    <section id="startScreen" class="screen-enter space-y-6">
+      <div class="glass-card relative overflow-hidden rounded-3xl p-6 sm:p-10">
+        <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-sky-500/15 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl"></div>
+
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-xs font-bold text-sky-300">
+          <span class="h-1.5 w-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+          실시간 알고리즘 생성 · 무한 새로운 문항
+        </span>
+
+        <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          매번 새롭게 생성되는<br />
+          <span class="bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">정밀 IQ 테스트 &amp; 두뇌 분석</span>
+        </h1>
+        <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          고정된 문제 은행 없이 브라우저 알고리즘이 매 판 새로운 도형 행렬, 수열, 공간 회전, 논리 방정식 문제를 실시간으로 생성합니다.
+          정답률·난이도 가중치·풀이 속도를 종합해 정규분포 기반 추정 IQ를 분석해 드립니다.
+        </p>
+
+        <!-- 4대 인지 영역 카드 -->
+        <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <div class="text-xs font-bold text-sky-400">01 · 패턴 인식</div>
+            <div class="mt-1 text-sm font-bold text-white">3×3 행렬 추론</div>
+            <p class="mt-1 text-[11px] text-slate-400">도형·회전·개수·채움 규칙</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <div class="text-xs font-bold text-indigo-400">02 · 수리 추론</div>
+            <div class="mt-1 text-sm font-bold text-white">수열 패턴 분석</div>
+            <p class="mt-1 text-[11px] text-slate-400">계차·피보나치·교차 수열</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <div class="text-xs font-bold text-emerald-400">03 · 공간 지각</div>
+            <div class="mt-1 text-sm font-bold text-white">정신적 회전</div>
+            <p class="mt-1 text-[11px] text-slate-400">비대칭 도형 회전 vs 반전</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5">
+            <div class="text-xs font-bold text-amber-400">04 · 논리 추론</div>
+            <div class="mt-1 text-sm font-bold text-white">기호 연립 추론</div>
+            <p class="mt-1 text-[11px] text-slate-400">기호 방정식 값 도출</p>
+          </div>
+        </div>
+
+        <!-- 문항 수 선택 -->
+        <div class="mt-8">
+          <label class="block text-sm font-semibold text-slate-200">테스트 모드 선택</label>
+          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button type="button" data-count="12" class="mode-btn group flex items-center justify-between rounded-2xl border-2 border-sky-500 bg-sky-500/10 p-4 text-left transition hover:scale-[1.01] active:scale-[0.99]">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-white">표준 테스트 (12문제)</span>
+                  <span class="rounded-md bg-sky-500/20 px-2 py-0.5 text-[11px] font-semibold text-sky-300">추천 · 4대 영역 균형</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-400">쉬움→보통→어려움 순으로 4대 영역을 정밀 진단합니다.</p>
+              </div>
+              <div class="mode-check flex h-6 w-6 items-center justify-center rounded-full bg-sky-500 text-white">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </div>
+            </button>
+
+            <button type="button" data-count="16" class="mode-btn group flex items-center justify-between rounded-2xl border-2 border-slate-700/80 bg-slate-900/60 p-4 text-left transition hover:scale-[1.01] hover:border-slate-500 active:scale-[0.99]">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-white">심화 테스트 (16문제)</span>
+                  <span class="rounded-md bg-indigo-500/20 px-2 py-0.5 text-[11px] font-semibold text-indigo-300">고정밀 측정</span>
+                </div>
+                <p class="mt-1 text-xs text-slate-400">더 많은 문항으로 인지 편차를 줄이고 정확도를 높입니다.</p>
+              </div>
+              <div class="mode-check flex h-6 w-6 items-center justify-center rounded-full border border-slate-600 text-transparent">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 시작 버튼 -->
+        <div class="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+          <button id="startTestBtn" type="button" class="w-full rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 px-8 py-4 text-base font-bold text-white shadow-lg shadow-sky-500/25 transition duration-200 hover:scale-[1.02] hover:from-sky-400 hover:to-indigo-500 active:scale-[0.98] sm:w-auto">
+            새로운 문제로 테스트 시작하기 →
+          </button>
+          <p class="text-center text-xs text-slate-400 sm:text-left">
+            ※ 키보드 숫자키(1~4)로도 빠르게 답을 선택할 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 최근 기록 (localStorage) -->
+      <div id="historySection" class="glass-card hidden rounded-3xl p-5 sm:p-7">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">최근 테스트 기록</h2>
+          <button id="clearHistoryBtn" type="button" class="rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-400 transition hover:border-rose-500/50 hover:text-rose-300">
+            기록 초기화
+          </button>
+        </div>
+        <div id="historyList" class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 문제 풀이 화면 ==================== -->
+    <section id="quizScreen" class="hidden space-y-5">
+      <!-- 진행률 & 메타 정보 -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="qNumberBadge" class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-bold text-white">Q 1 / 12</span>
+            <span id="qDomainBadge" class="rounded-lg bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-300">패턴 인식</span>
+            <span id="qDiffBadge" class="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300">쉬움</span>
+          </div>
+          <span id="qProgressText" class="text-xs font-semibold text-slate-400">8% 진행</span>
+        </div>
+        <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="progressBar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-500 ease-out" style="width: 8%"></div>
+        </div>
+      </div>
+
+      <!-- 문제 본문 카드 (슬라이딩 컨테이너) -->
+      <div id="questionCard" class="glass-card rounded-3xl p-5 sm:p-8">
+        <h2 id="questionPrompt" class="text-lg font-bold leading-snug text-white sm:text-xl">
+          물음표(?)에 들어갈 알맞은 답을 고르세요.
+        </h2>
+
+        <!-- 문제 비주얼 영역 (SVG / 수열 / 논리식) -->
+        <div id="questionVisual" class="mt-6 flex min-h-[200px] items-center justify-center rounded-2xl border border-slate-800 bg-slate-950/60 p-4 sm:p-6"></div>
+
+        <!-- 4지선다 보기 영역 -->
+        <div id="optionsContainer" class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"></div>
+
+        <!-- 하단 네비게이션 (이전 문제로 돌아가기) -->
+        <div class="mt-5 flex items-center justify-between border-t border-slate-800/70 pt-4 text-xs text-slate-400">
+          <button id="prevQuestionBtn" type="button" class="hidden items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/70 px-3.5 py-2 font-semibold text-slate-300 transition hover:scale-105 hover:border-slate-500 hover:text-white active:scale-95">
+            ← 이전 문제
+          </button>
+          <span class="ml-auto text-[11px] text-slate-500">단축키: 1 · 2 · 3 · 4</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2.5. 분석 로딩 화면 ==================== -->
+    <section id="analyzingScreen" class="hidden">
+      <div class="glass-card flex min-h-[420px] flex-col items-center justify-center rounded-3xl p-8 text-center">
+        <div class="relative flex h-32 w-32 items-center justify-center">
+          <div class="pulse-ring absolute inset-0 rounded-full border-2 border-sky-400/40 bg-sky-500/10"></div>
+          <div class="pulse-ring absolute inset-4 rounded-full border-2 border-indigo-400/60 bg-indigo-500/10" style="animation-delay: 0.45s;"></div>
+          <div class="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 shadow-lg shadow-sky-500/30">
+            <svg class="h-8 w-8 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+              <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+          </div>
+        </div>
+        <h2 class="mt-8 text-2xl font-extrabold text-white">두뇌 데이터 정밀 분석 중...</h2>
+        <p id="analyzingStepText" class="mt-2 text-sm font-medium text-sky-300 transition-opacity duration-300">
+          4대 인지 영역별 가중치 점수 산출 중...
+        </p>
+        <div class="mt-6 h-1.5 w-64 overflow-hidden rounded-full bg-slate-800">
+          <div id="analyzingBar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500 transition-all duration-500" style="width: 15%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 결과 분석 리포트 화면 ==================== -->
+    <section id="resultScreen" class="hidden space-y-6">
+      <!-- 상단 종합 IQ 카드 -->
+      <div class="glass-card relative overflow-hidden rounded-3xl p-6 sm:p-9">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-sky-500/15 blur-3xl"></div>
+        <div class="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+          <div class="text-center md:col-span-5 md:text-left">
+            <span class="inline-block rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-xs font-bold text-sky-300">
+              종합 인지 분석 완료
+            </span>
+            <div id="iqBadgeWrapper" class="pop-zoom-in mt-3 flex items-baseline justify-center gap-2 md:justify-start">
+              <span class="text-sm font-semibold text-slate-400">추정 IQ</span>
+              <span id="iqScoreDisplay" class="bg-gradient-to-r from-sky-300 via-white to-indigo-300 bg-clip-text text-6xl font-extrabold tracking-tight text-transparent sm:text-7xl">0</span>
+            </div>
+            <div id="iqGradeBadge" class="mt-2 inline-block rounded-xl bg-indigo-500/20 px-3.5 py-1.5 text-sm font-bold text-indigo-300">
+              상위 --% · 분석 중
+            </div>
+            <p class="mt-3 text-[11px] leading-relaxed text-slate-400">
+              ※ 본 점수는 표준편차 15(평균 100) 정규분포 모델로 산출한 재미·훈련용 추정치이며, 임상 지능 검사를 대체하지 않습니다.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 md:col-span-7">
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 text-center">
+              <div class="text-xs font-medium text-slate-400">정답률</div>
+              <div id="statAccuracy" class="mt-1 text-2xl font-extrabold text-emerald-400">0%</div>
+              <div id="statCorrectCount" class="mt-0.5 text-[11px] text-slate-400">0 / 12문항</div>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 text-center">
+              <div class="text-xs font-medium text-slate-400">평균 속도</div>
+              <div id="statAvgTime" class="mt-1 text-2xl font-extrabold text-sky-400">0.0초</div>
+              <div id="statTotalTime" class="mt-0.5 text-[11px] text-slate-400">총 0초</div>
+            </div>
+            <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 text-center">
+              <div class="text-xs font-medium text-slate-400">백분위</div>
+              <div id="statPercentile" class="mt-1 text-2xl font-extrabold text-indigo-400">상위 --%</div>
+              <div class="mt-0.5 text-[11px] text-slate-400">SD 15 기준</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 정규분포 곡선 & 영역별 분석 -->
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div class="glass-card rounded-3xl p-5 sm:p-6">
+          <h3 class="text-base font-bold text-white">IQ 정규분포 내 나의 위치</h3>
+          <p class="mt-1 text-xs text-slate-400">평균 100, 표준편차 15 기준 분포 곡선</p>
+          <div id="bellCurveContainer" class="mt-4"></div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 sm:p-6">
+          <h3 class="text-base font-bold text-white">4대 인지 영역별 분석</h3>
+          <p class="mt-1 text-xs text-slate-400">영역별 정답률 및 인지 밸런스</p>
+          <div id="domainChartsContainer" class="mt-5 space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- 맞춤형 분석 코멘트 -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6">
+        <h3 class="text-base font-bold text-white">맞춤형 두뇌 리포트</h3>
+        <div id="analysisComments" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3"></div>
+      </div>
+
+      <!-- 오답 노트 및 규칙 해설 -->
+      <div class="glass-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white">문항별 오답 노트 &amp; 규칙 해설</h3>
+            <p class="mt-0.5 text-xs text-slate-400">각 문항을 클릭하면 자동 생성된 규칙 해설을 확인할 수 있습니다.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="filterAllBtn" type="button" class="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition">전체 보기</button>
+            <button id="filterWrongBtn" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:border-slate-500">오답만 보기</button>
+          </div>
+        </div>
+        <div id="reviewList" class="mt-4 space-y-3"></div>
+      </div>
+
+      <!-- 하단 액션 버튼 -->
+      <div class="flex flex-col items-center justify-center gap-3 pb-6 sm:flex-row">
+        <button id="retryBtn" type="button" class="w-full rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 px-8 py-3.5 text-sm font-bold text-white shadow-lg shadow-sky-500/25 transition hover:scale-[1.02] active:scale-[0.98] sm:w-auto">
+          새로운 문제로 다시 도전하기
+        </button>
+        <button id="backHomeBtn" type="button" class="w-full rounded-2xl border border-slate-700 bg-slate-900/80 px-7 py-3.5 text-sm font-bold text-slate-200 transition hover:border-slate-500 hover:text-white sm:w-auto">
+          처음 화면으로
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * Web Audio API 기반 자체 합성 SFX (효과음) 엔진
+     * ============================================================================
+     */
+    const SFX = (() => {
+      const STORAGE_SFX_KEY = 'neuro_iq_sfx_enabled';
+      let ctx = null;
+      let enabled = true;
+      try {
+        enabled = localStorage.getItem(STORAGE_SFX_KEY) !== 'false';
+      } catch (_) {}
+      let lastHoverTime = 0;
+
+      function getCtx() {
+        if (!enabled) return null;
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playTone({ freq = 440, endFreq = null, type = 'sine', duration = 0.12, gain = 0.08, delay = 0 }) {
+        const c = getCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gain, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle() {
+          enabled = !enabled;
+          try {
+            localStorage.setItem(STORAGE_SFX_KEY, String(enabled));
+          } catch (_) {}
+          if (enabled) this.click();
+          return enabled;
+        },
+        // 테스트 시작: 상승하는 신스 아르페지오
+        start() {
+          const notes = [392.0, 493.88, 587.33, 783.99];
+          notes.forEach((n, i) => {
+            playTone({ freq: n, type: 'triangle', duration: 0.22, gain: 0.075, delay: i * 0.065 });
+          });
+        },
+        // 보기 호버: 경쾌한 하이피치 틱
+        hover() {
+          const now = performance.now();
+          if (now - lastHoverTime < 65) return;
+          lastHoverTime = now;
+          playTone({ freq: 1180, endFreq: 1420, type: 'sine', duration: 0.045, gain: 0.028 });
+        },
+        // 보기 선택: 맑은 크리스탈 차임 톤
+        select() {
+          playTone({ freq: 659.25, type: 'sine', duration: 0.16, gain: 0.08, delay: 0 });
+          playTone({ freq: 987.77, type: 'triangle', duration: 0.22, gain: 0.06, delay: 0.05 });
+        },
+        // 문제 슬라이드 전환: 부드러운 필터 스윕
+        slide() {
+          const c = getCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const bufferSize = Math.floor(c.sampleRate * 0.18);
+          const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+
+          const noise = c.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = c.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(420, now);
+          filter.frequency.exponentialRampToValueAtTime(1600, now + 0.16);
+          filter.Q.value = 1.8;
+
+          const g = c.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.05, now + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+          noise.connect(filter);
+          filter.connect(g);
+          g.connect(c.destination);
+          noise.start(now);
+          noise.stop(now + 0.19);
+        },
+        // 타이머 10초 미만 경고: 은은한 저음 펄스 틱
+        warnTick() {
+          playTone({ freq: 240, endFreq: 180, type: 'sine', duration: 0.09, gain: 0.06 });
+        },
+        // 결과 공개 팡파레
+        fanfare(iq = 100) {
+          const chord = iq >= 120
+            ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+            : [440.0, 554.37, 659.25, 880.0];
+          chord.forEach((n, i) => {
+            playTone({ freq: n, type: 'triangle', duration: 0.55, gain: 0.07, delay: i * 0.08 });
+          });
+        },
+        // 일반 버튼 / 아코디언 클릭
+        click() {
+          playTone({ freq: 520, endFreq: 680, type: 'sine', duration: 0.065, gain: 0.045 });
+        }
+      };
+    })();
+
+    /**
+     * ============================================================================
+     * NEURO-IQ : 절차적 IQ 문제 생성기 & 인지 분석 엔진
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'neuro_iq_history_v1';
+
+    const DOMAIN_META = {
+      matrix: {
+        name: '패턴 인식',
+        badgeClass: 'bg-sky-500/15 text-sky-300',
+        barClass: 'from-sky-400 to-cyan-400'
+      },
+      sequence: {
+        name: '수리 추론',
+        badgeClass: 'bg-indigo-500/15 text-indigo-300',
+        barClass: 'from-indigo-400 to-violet-400'
+      },
+      spatial: {
+        name: '공간 지각',
+        badgeClass: 'bg-emerald-500/15 text-emerald-300',
+        barClass: 'from-emerald-400 to-teal-400'
+      },
+      logic: {
+        name: '논리 추론',
+        badgeClass: 'bg-amber-500/15 text-amber-300',
+        barClass: 'from-amber-400 to-orange-400'
+      }
+    };
+
+    const DIFF_META = {
+      easy: { label: '쉬움', weight: 1.0, badgeClass: 'bg-emerald-500/15 text-emerald-300' },
+      medium: { label: '보통', weight: 1.45, badgeClass: 'bg-amber-500/15 text-amber-300' },
+      hard: { label: '어려움', weight: 2.0, badgeClass: 'bg-rose-500/15 text-rose-300' }
+    };
+
+    // 유틸리티 함수
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // ----------------------------------------------------------------------------
+    // 1. 3x3 행렬 패턴 문제 생성기 (SVG)
+    // ----------------------------------------------------------------------------
+    const MATRIX_SHAPES = ['circle', 'triangle', 'square', 'diamond'];
+    const MATRIX_COLORS = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24'];
+    const FILL_MODES = ['outline', 'striped', 'solid'];
+
+    function renderSingleShapeSVG(shape, cx, cy, r, color, fillMode, rotation) {
+      let fillAttr = 'none';
+      if (fillMode === 'solid') fillAttr = color;
+      else if (fillMode === 'striped') fillAttr = `${color}44`;
+
+      const transform = `rotate(${rotation} ${cx} ${cy})`;
+      const strokeWidth = 2.4;
+
+      if (shape === 'circle') {
+        // 회전이 보이도록 방향 마커(작은 선) 포함
+        return `
+          <g transform="${transform}">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillAttr}" stroke="${color}" stroke-width="${strokeWidth}" />
+            <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r}" stroke="${color}" stroke-width="2.2" stroke-linecap="round" />
+          </g>
+        `;
+      }
+      if (shape === 'square') {
+        const s = r * 1.65;
+        return `
+          <g transform="${transform}">
+            <rect x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" rx="3" fill="${fillAttr}" stroke="${color}" stroke-width="${strokeWidth}" />
+            <circle cx="${cx}" cy="${cy - s / 2 + 4}" r="2.2" fill="${color}" />
+          </g>
+        `;
+      }
+      if (shape === 'triangle') {
+        const p1 = `${cx},${cy - r * 1.15}`;
+        const p2 = `${cx - r},${cy + r * 0.85}`;
+        const p3 = `${cx + r},${cy + r * 0.85}`;
+        return `<polygon points="${p1} ${p2} ${p3}" transform="${transform}" fill="${fillAttr}" stroke="${color}" stroke-width="${strokeWidth}" stroke-linejoin="round" />`;
+      }
+      // diamond (비대칭 마커 포함)
+      const p1 = `${cx},${cy - r * 1.15}`;
+      const p2 = `${cx + r * 0.9},${cy}`;
+      const p3 = `${cx},${cy + r * 1.15}`;
+      const p4 = `${cx - r * 0.9},${cy}`;
+      return `
+        <g transform="${transform}">
+          <polygon points="${p1} ${p2} ${p3} ${p4}" fill="${fillAttr}" stroke="${color}" stroke-width="${strokeWidth}" stroke-linejoin="round" />
+          <circle cx="${cx}" cy="${cy - r * 0.55}" r="2.2" fill="${color}" />
+        </g>
+      `;
+    }
+
+    function renderMatrixCellSVG(cell, size = 72) {
+      const { shape, color, fillMode, rotation, count, dotPos } = cell;
+      let shapesSvg = '';
+
+      if (count === 1) {
+        shapesSvg = renderSingleShapeSVG(shape, 50, 50, 22, color, fillMode, rotation);
+      } else if (count === 2) {
+        shapesSvg =
+          renderSingleShapeSVG(shape, 32, 50, 14, color, fillMode, rotation) +
+          renderSingleShapeSVG(shape, 68, 50, 14, color, fillMode, rotation);
+      } else {
+        shapesSvg =
+          renderSingleShapeSVG(shape, 50, 29, 12.5, color, fillMode, rotation) +
+          renderSingleShapeSVG(shape, 30, 67, 12.5, color, fillMode, rotation) +
+          renderSingleShapeSVG(shape, 70, 67, 12.5, color, fillMode, rotation);
+      }
+
+      // 외곽 점 이동 표시 (dotPos: 0=상, 1=우, 2=하, 3=좌, -1=없음)
+      let dotSvg = '';
+      if (dotPos >= 0) {
+        const coords = [
+          [50, 10],
+          [90, 50],
+          [50, 90],
+          [10, 50]
+        ];
+        const [dx, dy] = coords[dotPos % 4];
+        dotSvg = `<circle cx="${dx}" cy="${dy}" r="4.5" fill="#f43f5e" />`;
+      }
+
+      return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" class="mx-auto block">${shapesSvg}${dotSvg}</svg>`;
+    }
+
+    function cellSignature(c) {
+      return `${c.shape}|${c.color}|${c.fillMode}|${c.rotation % 360}|${c.count}|${c.dotPos}`;
+    }
+
+    function generateMatrixQuestion(difficulty) {
+      const shapes = shuffle(MATRIX_SHAPES).slice(0, 3);
+      const colors = shuffle(MATRIX_COLORS).slice(0, 3);
+      const fills = shuffle(FILL_MODES);
+      const baseRot = pick([0, 90, 180, 270]);
+      const baseDot = randInt(0, 3);
+
+      const grid = [];
+      let explanation = '';
+
+      if (difficulty === 'easy') {
+        // 쉬움: 행마다 도형 고정(또는 열마다 순환) + 열마다 개수 1->2->3
+        const patternType = randInt(0, 1);
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            if (patternType === 0) {
+              grid.push({
+                shape: shapes[r],
+                color: colors[r],
+                fillMode: fills[c],
+                rotation: 0,
+                count: c + 1,
+                dotPos: -1
+              });
+            } else {
+              grid.push({
+                shape: shapes[(r + c) % 3],
+                color: colors[(r + c) % 3],
+                fillMode: fills[r],
+                rotation: 0,
+                count: 1,
+                dotPos: -1
+              });
+            }
+          }
+        }
+        explanation = patternType === 0
+          ? '각 행은 같은 도형과 색상을 유지하며, 오른쪽으로 갈수록 도형 개수가 1→2→3개로 늘어나고 채움 스타일이 변합니다.'
+          : '라틴 방진 규칙으로 각 행과 열에 3가지 도형이 한 번씩 등장하며, 각 행마다 동일한 채움 스타일을 가집니다.';
+      } else if (difficulty === 'medium') {
+        // 보통: 행/열 도형 순환 + 열마다 시계방향 90도 회전 + 채움 규칙
+        const rotStep = pick([90, 270]);
+        const dirText = rotStep === 90 ? '시계 방향으로 90°씩' : '반시계 방향으로 90°씩';
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            grid.push({
+              shape: shapes[(r + c) % 3],
+              color: colors[r],
+              fillMode: fills[(r + c) % 3],
+              rotation: (baseRot + c * rotStep) % 360,
+              count: 1,
+              dotPos: -1
+            });
+          }
+        }
+        explanation = `각 행과 열에 3가지 도형과 채움 스타일이 겹치지 않게 순환하며, 오른쪽 칸으로 이동할 때마다 도형이 ${dirText} 회전합니다.`;
+      } else {
+        // 어려움: 라틴방진 도형 + 열마다 회전 + 외곽 빨간 점 이동 + 개수 변화
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            grid.push({
+              shape: shapes[(r + c) % 3],
+              color: colors[(r + 2 * c) % 3],
+              fillMode: fills[(r + c) % 3],
+              rotation: (baseRot + (r + c) * 90) % 360,
+              count: ((r + c) % 3) + 1,
+              dotPos: (baseDot + r + c) % 4
+            });
+          }
+        }
+        explanation = '도형 종류·채움·개수(1~3)가 대각선 방향으로 순환하며, 한 칸 이동할 때마다 도형은 90° 회전하고 빨간 점은 시계 방향으로 한 칸씩 이동합니다.';
+      }
+
+      const answer = grid[8];
+      const distractors = [];
+      const seen = new Set([cellSignature(answer)]);
+
+      let guard = 0;
+      while (distractors.length < 3 && guard < 80) {
+        guard++;
+        const mutated = { ...answer };
+        const field = pick(['shape', 'fillMode', 'rotation', 'count', 'color', 'dotPos']);
+        if (field === 'shape') mutated.shape = pick(shapes);
+        else if (field === 'fillMode') mutated.fillMode = pick(fills);
+        else if (field === 'rotation') mutated.rotation = (answer.rotation + pick([90, 180, 270])) % 360;
+        else if (field === 'count') mutated.count = pick([1, 2, 3]);
+        else if (field === 'color') mutated.color = pick(colors);
+        else if (field === 'dotPos' && answer.dotPos >= 0) mutated.dotPos = (answer.dotPos + pick([1, 2, 3])) % 4;
+
+        const sig = cellSignature(mutated);
+        if (!seen.has(sig)) {
+          seen.add(sig);
+          distractors.push(mutated);
+        }
+      }
+
+      const optionObjs = shuffle([
+        { cell: answer, isAnswer: true },
+        ...distractors.map(d => ({ cell: d, isAnswer: false }))
+      ]);
+
+      const correctIndex = optionObjs.findIndex(o => o.isAnswer);
+
+      const visualHtml = `
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 rounded-2xl bg-slate-900/90 p-3 sm:p-4 border border-slate-700/70">
+          ${grid.slice(0, 8).map((cell, idx) => `
+            <div class="stagger-zoom flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-xl bg-slate-950/90 border border-slate-800" style="animation-delay: ${idx * 35}ms;">
+              ${renderMatrixCellSVG(cell, 72)}
+            </div>
+          `).join('')}
+          <div class="stagger-zoom flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-xl bg-sky-500/10 border-2 border-dashed border-sky-400/70 text-3xl font-extrabold text-sky-400" style="animation-delay: 280ms;">
+            ?
+          </div>
+        </div>
+      `;
+
+      return {
+        domain: 'matrix',
+        difficulty,
+        prompt: '3×3 행렬의 규칙을 파악하여 물음표(?)에 들어갈 알맞은 도형을 고르세요.',
+        visualHtml,
+        options: optionObjs.map(o => ({ html: renderMatrixCellSVG(o.cell, 64) })),
+        correctIndex,
+        explanation
+      };
+    }
+
+    // ----------------------------------------------------------------------------
+    // 2. 수열 추론 문제 생성기
+    // ----------------------------------------------------------------------------
+    function generateSequenceQuestion(difficulty) {
+      let seq = [];
+      let answer = 0;
+      let explanation = '';
+
+      if (difficulty === 'easy') {
+        const type = randInt(0, 1);
+        if (type === 0) {
+          // 등차수열
+          const start = randInt(3, 18);
+          const diff = randInt(3, 9);
+          for (let i = 0; i < 5; i++) seq.push(start + i * diff);
+          answer = start + 5 * diff;
+          explanation = `앞의 수에 계속 +${diff}씩 더해지는 등차수열입니다. (${seq[4]} + ${diff} = ${answer})`;
+        } else {
+          // 간단한 계차수열 (+2, +4, +6...)
+          const start = randInt(2, 12);
+          const step = randInt(2, 4);
+          let cur = start;
+          seq.push(cur);
+          for (let i = 1; i <= 4; i++) {
+            cur += i * step;
+            seq.push(cur);
+          }
+          answer = cur + 5 * step;
+          explanation = `인접한 두 수의 차이가 +${step}, +${step * 2}, +${step * 3}, +${step * 4}로 커지는 계차수열입니다. 다음 차이는 +${step * 5}이므로 ${cur} + ${step * 5} = ${answer}입니다.`;
+        }
+      } else if (difficulty === 'medium') {
+        const type = randInt(0, 1);
+        if (type === 0) {
+          // 피보나치 변형
+          const a = randInt(2, 7);
+          const b = randInt(3, 9);
+          seq = [a, b];
+          for (let i = 2; i < 6; i++) seq.push(seq[i - 1] + seq[i - 2]);
+          answer = seq.pop();
+          explanation = `앞의 두 수를 더해 다음 수를 만드는 피보나치 규칙입니다. (${seq[3]} + ${seq[4]} = ${answer})`;
+        } else {
+          // 2배 + k 규칙
+          const start = randInt(2, 5);
+          const k = randInt(1, 3);
+          let cur = start;
+          seq.push(cur);
+          for (let i = 0; i < 4; i++) {
+            cur = cur * 2 + k;
+            seq.push(cur);
+          }
+          answer = cur * 2 + k;
+          explanation = `이전 항을 2배한 뒤 +${k}을 더하는 규칙(×2 + ${k})입니다. (${cur} × 2 + ${k} = ${answer})`;
+        }
+      } else {
+        const type = randInt(0, 1);
+        if (type === 0) {
+          // 제곱수 + 오프셋
+          const base = randInt(2, 5);
+          const offset = randInt(-3, 5);
+          for (let i = 0; i < 5; i++) {
+            const n = base + i;
+            seq.push(n * n + offset);
+          }
+          const nextN = base + 5;
+          answer = nextN * nextN + offset;
+          const signStr = offset >= 0 ? `+ ${offset}` : `- ${Math.abs(offset)}`;
+          explanation = `연속된 자연수의 제곱에 일정한 값을 보정한 수열(n² ${signStr})입니다. 다음 항은 ${nextN}² ${signStr} = ${answer}입니다.`;
+        } else {
+          // 교차 수열 (홀수항 / 짝수항 별도 규칙)
+          const a0 = randInt(4, 12);
+          const da = randInt(3, 6);
+          const b0 = randInt(25, 40);
+          const db = randInt(2, 5);
+          seq = [a0, b0, a0 + da, b0 - db, a0 + 2 * da, b0 - 2 * db];
+          answer = a0 + 3 * da;
+          explanation = `홀수 번째 항(${a0}, ${a0 + da}, ${a0 + 2 * da}...)은 +${da}씩 증가하고, 짝수 번째 항(${b0}, ${b0 - db}, ${b0 - 2 * db}...)은 -${db}씩 감소하는 교차 수열입니다. 7번째 항은 ${a0 + 2 * da} + ${da} = ${answer}입니다.`;
+        }
+      }
+
+      // 그럴듯한 오답 3개 생성
+      const distractorSet = new Set([answer]);
+      const offsets = shuffle([-6, -4, -3, -2, -1, 1, 2, 3, 4, 6, 8]);
+      for (const off of offsets) {
+        if (distractorSet.size >= 4) break;
+        const cand = answer + off;
+        if (cand > 0) distractorSet.add(cand);
+      }
+
+      const opts = shuffle(Array.from(distractorSet));
+      const correctIndex = opts.indexOf(answer);
+
+      const visualHtml = `
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          ${seq.map((num, idx) => `
+            <div class="stagger-zoom flex h-14 min-w-[54px] sm:h-16 sm:min-w-[64px] items-center justify-center rounded-2xl border border-slate-700/80 bg-slate-900 px-3 font-mono text-xl font-extrabold text-white shadow-inner" style="animation-delay: ${idx * 55}ms;">
+              ${num}
+            </div>
+            <span class="text-slate-600 font-bold">→</span>
+          `).join('')}
+          <div class="stagger-zoom flex h-14 min-w-[54px] sm:h-16 sm:min-w-[64px] items-center justify-center rounded-2xl border-2 border-dashed border-indigo-400 bg-indigo-500/15 px-3 font-mono text-2xl font-extrabold text-indigo-300" style="animation-delay: ${seq.length * 55}ms;">
+            ?
+          </div>
+        </div>
+      `;
+
+      return {
+        domain: 'sequence',
+        difficulty,
+        prompt: '수열의 규칙을 분석하여 물음표(?)에 들어갈 알맞은 숫자를 고르세요.',
+        visualHtml,
+        options: opts.map(v => ({
+          html: `<div class="py-3 font-mono text-2xl font-extrabold text-white">${v}</div>`
+        })),
+        correctIndex,
+        explanation
+      };
+    }
+
+    // ----------------------------------------------------------------------------
+    // 3. 공간 지각 문제 생성기 (비대칭 폴리곤 회전 vs 거울 반전)
+    // ----------------------------------------------------------------------------
+    const ASYMMETRIC_POLYGONS = [
+      // L/F/Z 형태 기반 비대칭 다각형 좌표 (0~100 기준)
+      { pts: '28,18 68,18 68,34 44,34 44,48 62,48 62,62 44,62 44,84 28,84', dot: [62, 26] },
+      { pts: '24,22 72,22 72,38 56,38 56,80 40,80 40,52 24,52', dot: [32, 37] },
+      { pts: '22,30 58,18 76,42 58,48 66,80 34,80 42,50 22,50', dot: [56, 30] },
+      { pts: '30,16 50,16 50,42 78,42 78,60 58,60 58,84 30,84 30,68 42,68 42,32 30,32', dot: [68, 51] },
+      { pts: '25,20 75,20 75,38 45,38 72,66 56,82 25,52', dot: [66, 29] }
+    ];
+
+    function renderSpatialSVG(poly, angle, mirror, color, size = 96) {
+      const mirrorTransform = mirror ? 'translate(100, 0) scale(-1, 1)' : '';
+      return `
+        <svg viewBox="0 0 100 100" width="${size}" height="${size}" class="mx-auto block">
+          <g transform="rotate(${angle} 50 50)">
+            <g transform="${mirrorTransform}">
+              <polygon points="${poly.pts}" fill="${color}33" stroke="${color}" stroke-width="3" stroke-linejoin="round" />
+              <circle cx="${poly.dot[0]}" cy="${poly.dot[1]}" r="4.5" fill="#fbbf24" />
+            </g>
+          </g>
+        </svg>
+      `;
+    }
+
+    function generateSpatialQuestion(difficulty) {
+      const poly = pick(ASYMMETRIC_POLYGONS);
+      const color = pick(['#34d399', '#38bdf8', '#a78bfa']);
+      const baseAngle = pick([0, 45, 90]);
+      const anglePool = difficulty === 'easy'
+        ? [90, 180, 270]
+        : difficulty === 'medium'
+          ? [60, 120, 210, 240, 300]
+          : [35, 115, 145, 225, 315];
+
+      const answerAngle = (baseAngle + pick(anglePool)) % 360;
+      const mirrorAngles = shuffle(anglePool).slice(0, 3).map(a => (baseAngle + a) % 360);
+
+      const optionObjs = shuffle([
+        { angle: answerAngle, mirror: false, isAnswer: true },
+        ...mirrorAngles.map(a => ({ angle: a, mirror: true, isAnswer: false }))
+      ]);
+      const correctIndex = optionObjs.findIndex(o => o.isAnswer);
+
+      const visualHtml = `
+        <div class="flex flex-col items-center gap-3">
+          <span class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">기준 도형</span>
+          <div class="stagger-zoom rounded-2xl border border-slate-700 bg-slate-900 p-4">
+            ${renderSpatialSVG(poly, baseAngle, false, color, 118)}
+          </div>
+        </div>
+      `;
+
+      const rotDiff = (answerAngle - baseAngle + 360) % 360;
+
+      return {
+        domain: 'spatial',
+        difficulty,
+        prompt: '기준 도형을 뒤집지 않고 평면 위에서 회전만 시켰을 때 일치하는 도형을 고르세요.',
+        visualHtml,
+        options: optionObjs.map(o => ({
+          html: renderSpatialSVG(poly, o.angle, o.mirror, color, 74)
+        })),
+        correctIndex,
+        explanation: `기준 도형을 시계 방향으로 ${rotDiff}° 회전시킨 도형이 정답입니다. 나머지 3개의 보기는 모두 좌우가 뒤집힌 거울상(반전) 도형입니다.`
+      };
+    }
+
+    // ----------------------------------------------------------------------------
+    // 4. 논리 기호 방정식 문제 생성기
+    // ----------------------------------------------------------------------------
+    const SYMBOL_SETS = [
+      ['🔷', '🔶', '🟣'],
+      ['⚡', '🌙', '⭐'],
+      ['🍎', '🍋', '🍇'],
+      ['💎', '🔥', '🍀']
+    ];
+
+    function generateLogicQuestion(difficulty) {
+      const syms = pick(SYMBOL_SETS);
+      const A = randInt(3, 9);
+      const B = randInt(2, 8);
+      const C = randInt(2, 7);
+
+      let lines = [];
+      let targetExpr = '';
+      let answer = 0;
+      let explanation = '';
+
+      if (difficulty === 'easy') {
+        lines = [
+          `${syms[0]} + ${syms[0]} = ${A + A}`,
+          `${syms[0]} + ${syms[1]} = ${A + B}`
+        ];
+        targetExpr = `${syms[1]} + ${syms[1]} = ?`;
+        answer = B + B;
+        explanation = `첫 번째 식에서 ${syms[0]} = ${A}입니다. 두 번째 식에 대입하면 ${syms[1]} = ${B}이므로, ${syms[1]} + ${syms[1]} = ${answer}입니다.`;
+      } else if (difficulty === 'medium') {
+        lines = [
+          `${syms[0]} + ${syms[0]} + ${syms[0]} = ${A * 3}`,
+          `${syms[0]} + ${syms[1]} × 2 = ${A + B * 2}`,
+          `${syms[1]} + ${syms[2]} = ${B + C}`
+        ];
+        targetExpr = `${syms[0]} + ${syms[2]} = ?`;
+        answer = A + C;
+        explanation = `${syms[0]} = ${A}, 두 번째 식에서 ${syms[1]} = ${B}, 세 번째 식에서 ${syms[2]} = ${C}입니다. 따라서 ${syms[0]} + ${syms[2]} = ${A} + ${C} = ${answer}입니다.`;
+      } else {
+        lines = [
+          `${syms[0]} + ${syms[1]} = ${A + B}`,
+          `${syms[1]} + ${syms[2]} = ${B + C}`,
+          `${syms[0]} + ${syms[2]} = ${A + C}`
+        ];
+        targetExpr = `${syms[0]} × ${syms[1]} + ${syms[2]} = ?`;
+        answer = A * B + C;
+        explanation = `세 식을 모두 더해 2로 나누면 ${syms[0]} + ${syms[1]} + ${syms[2]} = ${A + B + C}입니다. 각 식을 빼면 ${syms[0]} = ${A}, ${syms[1]} = ${B}, ${syms[2]} = ${C}이므로 ${A} × ${B} + ${C} = ${answer}입니다.`;
+      }
+
+      const distractorSet = new Set([answer]);
+      const offsets = shuffle([-5, -3, -2, -1, 1, 2, 3, 5, 6]);
+      for (const off of offsets) {
+        if (distractorSet.size >= 4) break;
+        const cand = answer + off;
+        if (cand > 0) distractorSet.add(cand);
+      }
+
+      const opts = shuffle(Array.from(distractorSet));
+      const correctIndex = opts.indexOf(answer);
+
+      const visualHtml = `
+        <div class="w-full max-w-md space-y-2.5 font-mono text-lg sm:text-xl font-bold">
+          ${lines.map((line, idx) => `
+            <div class="stagger-zoom flex items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 px-4 py-2.5 text-slate-100" style="animation-delay: ${idx * 65}ms;">
+              ${line}
+            </div>
+          `).join('')}
+          <div class="stagger-zoom flex items-center justify-center rounded-xl border-2 border-dashed border-amber-400/70 bg-amber-500/10 px-4 py-3 text-amber-300" style="animation-delay: ${lines.length * 65}ms;">
+            ${targetExpr}
+          </div>
+        </div>
+      `;
+
+      return {
+        domain: 'logic',
+        difficulty,
+        prompt: '주어진 기호 방정식을 논리적으로 풀어 물음표(?)의 값을 구하세요.',
+        visualHtml,
+        options: opts.map(v => ({
+          html: `<div class="py-3 font-mono text-2xl font-extrabold text-white">${v}</div>`
+        })),
+        correctIndex,
+        explanation
+      };
+    }
+
+    // 4대 영역 균형 & 난이도 순(쉬움 -> 보통 -> 어려움) 테스트 세트 생성
+    function generateTestSet(count) {
+      const domains = ['matrix', 'sequence', 'spatial', 'logic'];
+      const diffPlan = count === 16
+        ? ['easy', 'easy', 'easy', 'easy', 'medium', 'medium', 'medium', 'medium', 'medium', 'medium', 'hard', 'hard', 'hard', 'hard', 'hard', 'hard']
+        : ['easy', 'easy', 'easy', 'easy', 'medium', 'medium', 'medium', 'medium', 'hard', 'hard', 'hard', 'hard'];
+
+      const questions = [];
+      for (let i = 0; i < count; i++) {
+        const domain = domains[i % 4];
+        const diff = diffPlan[i];
+        if (domain === 'matrix') questions.push(generateMatrixQuestion(diff));
+        else if (domain === 'sequence') questions.push(generateSequenceQuestion(diff));
+        else if (domain === 'spatial') questions.push(generateSpatialQuestion(diff));
+        else questions.push(generateLogicQuestion(diff));
+      }
+      return questions;
+    }
+
+    // ============================================================================
+    // 통계 유틸리티 (정규분포 CDF & 숫자 카운트업)
+    // ============================================================================
+    function normalCDF(z) {
+      // Abramowitz & Stegun 근사식
+      const t = 1 / (1 + 0.2316419 * Math.abs(z));
+      const d = 0.3989422804014327 * Math.exp((-z * z) / 2);
+      let p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+      return z > 0 ? 1 - p : p;
+    }
+
+    function animateValue(el, start, end, duration) {
+      const startTime = performance.now();
+      function frame(now) {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = Math.round(start + (end - start) * eased);
+        if (progress < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // ============================================================================
+    // 앱 상태 관리 & UI 컨트롤러
+    // ============================================================================
+    const QUESTION_TIME_LIMIT = 45; // 문항당 권장 시간(초)
+
+    const state = {
+      selectedCount: 12,
+      questions: [],
+      currentIndex: 0,
+      answers: [], // { selectedIndex, isCorrect, timeSec }
+      questionStartTime: 0,
+      remainingSec: QUESTION_TIME_LIMIT,
+      timerInterval: null,
+      reviewFilter: 'all',
+      isTransitioning: false,
+      currentScreen: 'start'
+    };
+
+    const els = {
+      startScreen: document.getElementById('startScreen'),
+      quizScreen: document.getElementById('quizScreen'),
+      analyzingScreen: document.getElementById('analyzingScreen'),
+      resultScreen: document.getElementById('resultScreen'),
+      headerStatus: document.getElementById('headerStatus'),
+      timerBadge: document.getElementById('timerBadge'),
+      timerDisplay: document.getElementById('timerDisplay'),
+      historySection: document.getElementById('historySection'),
+      historyList: document.getElementById('historyList'),
+      qNumberBadge: document.getElementById('qNumberBadge'),
+      qDomainBadge: document.getElementById('qDomainBadge'),
+      qDiffBadge: document.getElementById('qDiffBadge'),
+      qProgressText: document.getElementById('qProgressText'),
+      progressBar: document.getElementById('progressBar'),
+      questionCard: document.getElementById('questionCard'),
+      questionPrompt: document.getElementById('questionPrompt'),
+      questionVisual: document.getElementById('questionVisual'),
+      optionsContainer: document.getElementById('optionsContainer'),
+      prevQuestionBtn: document.getElementById('prevQuestionBtn'),
+      sfxToggleBtn: document.getElementById('sfxToggleBtn'),
+      sfxIconOn: document.getElementById('sfxIconOn'),
+      sfxIconOff: document.getElementById('sfxIconOff'),
+      sfxLabel: document.getElementById('sfxLabel')
+    };
+
+    function updateSfxButtonUI() {
+      const on = SFX.isEnabled();
+      els.sfxIconOn.classList.toggle('hidden', !on);
+      els.sfxIconOff.classList.toggle('hidden', on);
+      els.sfxLabel.textContent = on ? 'SFX ON' : 'SFX OFF';
+      els.sfxToggleBtn.classList.toggle('text-sky-300', on);
+      els.sfxToggleBtn.classList.toggle('text-slate-500', !on);
+    }
+
+    function getScreenEl(name) {
+      if (name === 'start') return els.startScreen;
+      if (name === 'quiz') return els.quizScreen;
+      if (name === 'analyzing') return els.analyzingScreen;
+      return els.resultScreen;
+    }
+
+    // 부드러운 페이드 + 줌인/줌아웃 화면 전환
+    function showScreen(nextName, onEntered = null) {
+      const prevEl = getScreenEl(state.currentScreen);
+      const nextEl = getScreenEl(nextName);
+
+      if (prevEl && prevEl !== nextEl && !prevEl.classList.contains('hidden')) {
+        prevEl.classList.remove('screen-enter');
+        prevEl.classList.add('screen-exit');
+        setTimeout(() => {
+          prevEl.classList.add('hidden');
+          prevEl.classList.remove('screen-exit');
+          revealNext();
+        }, 240);
+      } else {
+        revealNext();
+      }
+
+      function revealNext() {
+        [els.startScreen, els.quizScreen, els.analyzingScreen, els.resultScreen].forEach(el => {
+          if (el !== nextEl) el.classList.add('hidden');
+        });
+        els.headerStatus.classList.toggle('hidden', nextName !== 'quiz');
+        els.headerStatus.classList.toggle('flex', nextName === 'quiz');
+
+        nextEl.classList.remove('hidden', 'screen-exit');
+        nextEl.classList.add('screen-enter');
+        state.currentScreen = nextName;
+        if (nextName === 'start') renderHistory();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (onEntered) onEntered();
+      }
+    }
+
+    // 모드 선택 버튼
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SFX.click();
+        state.selectedCount = Number(btn.dataset.count);
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          const active = Number(b.dataset.count) === state.selectedCount;
+          b.className = active
+            ? 'mode-btn group flex items-center justify-between rounded-2xl border-2 border-sky-500 bg-sky-500/10 p-4 text-left transition hover:scale-[1.01] active:scale-[0.99]'
+            : 'mode-btn group flex items-center justify-between rounded-2xl border-2 border-slate-700/80 bg-slate-900/60 p-4 text-left transition hover:scale-[1.01] hover:border-slate-500 active:scale-[0.99]';
+          const chk = b.querySelector('.mode-check');
+          chk.className = active
+            ? 'mode-check flex h-6 w-6 items-center justify-center rounded-full bg-sky-500 text-white'
+            : 'mode-check flex h-6 w-6 items-center justify-center rounded-full border border-slate-600 text-transparent';
+        });
+      });
+    });
+
+    function startQuestionTimer() {
+      clearInterval(state.timerInterval);
+      state.remainingSec = QUESTION_TIME_LIMIT;
+      updateTimerDisplay();
+      state.timerInterval = setInterval(() => {
+        if (state.remainingSec > 0) {
+          state.remainingSec--;
+          updateTimerDisplay();
+          if (state.remainingSec > 0 && state.remainingSec <= 10) {
+            SFX.warnTick();
+          }
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(state.remainingSec / 60)).padStart(2, '0');
+      const s = String(state.remainingSec % 60).padStart(2, '0');
+      els.timerDisplay.textContent = `${m}:${s}`;
+      const isWarn = state.remainingSec <= 10;
+      els.timerBadge.classList.toggle('border-rose-500/70', isWarn);
+      els.timerBadge.classList.toggle('text-rose-300', isWarn);
+      els.timerBadge.classList.toggle('border-slate-700', !isWarn);
+      els.timerBadge.classList.toggle('text-sky-300', !isWarn);
+    }
+
+    function startTest() {
+      SFX.start();
+      state.questions = generateTestSet(state.selectedCount);
+      state.currentIndex = 0;
+      state.answers = new Array(state.selectedCount).fill(null);
+      state.isTransitioning = false;
+      showScreen('quiz', () => {
+        renderQuestion('none');
+      });
+    }
+
+    function renderQuestion(slideDir = 'none') {
+      const q = state.questions[state.currentIndex];
+      const total = state.questions.length;
+      const num = state.currentIndex + 1;
+      const pct = Math.round((num / total) * 100);
+
+      els.qNumberBadge.textContent = `Q ${num} / ${total}`;
+      els.qDomainBadge.textContent = DOMAIN_META[q.domain].name;
+      els.qDomainBadge.className = `rounded-lg px-2.5 py-1 text-xs font-semibold ${DOMAIN_META[q.domain].badgeClass}`;
+      els.qDiffBadge.textContent = DIFF_META[q.difficulty].label;
+      els.qDiffBadge.className = `rounded-lg px-2.5 py-1 text-xs font-semibold ${DIFF_META[q.difficulty].badgeClass}`;
+      els.qProgressText.textContent = `${pct}% 진행`;
+      els.progressBar.style.width = `${pct}%`;
+
+      els.questionPrompt.textContent = q.prompt;
+      els.questionVisual.innerHTML = q.visualHtml;
+
+      if (state.currentIndex > 0) {
+        els.prevQuestionBtn.classList.remove('hidden');
+        els.prevQuestionBtn.classList.add('inline-flex');
+      } else {
+        els.prevQuestionBtn.classList.add('hidden');
+        els.prevQuestionBtn.classList.remove('inline-flex');
+      }
+
+      const labels = ['1', '2', '3', '4'];
+      const prevAns = state.answers[state.currentIndex];
+
+      els.optionsContainer.innerHTML = q.options.map((opt, idx) => {
+        const isPrevSelected = prevAns && prevAns.selectedIndex === idx;
+        return `
+          <button type="button" data-idx="${idx}" style="animation-delay: ${90 + idx * 55}ms;" class="option-btn stagger-zoom group relative flex flex-col items-center justify-center rounded-2xl border ${isPrevSelected ? 'border-sky-400 bg-sky-500/15' : 'border-slate-700/80 bg-slate-900/80'} p-3 sm:p-4 text-center focus:outline-none focus:ring-2 focus:ring-sky-400">
+            <span class="absolute left-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-lg bg-slate-800 text-xs font-bold text-slate-400 group-hover:bg-sky-500 group-hover:text-white">
+              ${labels[idx]}
+            </span>
+            <div class="mt-2 w-full">${opt.html}</div>
+          </button>
+        `;
+      }).join('');
+
+      els.questionCard.classList.remove('slide-out-left', 'slide-in-right', 'slide-out-right', 'slide-in-left');
+      if (slideDir === 'next') {
+        void els.questionCard.offsetWidth;
+        els.questionCard.classList.add('slide-in-right');
+      } else if (slideDir === 'prev') {
+        void els.questionCard.offsetWidth;
+        els.questionCard.classList.add('slide-in-left');
+      }
+
+      state.questionStartTime = Date.now();
+      startQuestionTimer();
+
+      els.optionsContainer.querySelectorAll('.option-btn').forEach(btn => {
+        btn.addEventListener('mouseenter', () => SFX.hover());
+        btn.addEventListener('click', () => handleAnswer(Number(btn.dataset.idx), btn));
+      });
+    }
+
+    function handleAnswer(selectedIndex, btnEl = null) {
+      if (state.isTransitioning) return;
+      state.isTransitioning = true;
+      clearInterval(state.timerInterval);
+
+      SFX.select();
+      if (btnEl) btnEl.classList.add('selected-bounce');
+
+      const q = state.questions[state.currentIndex];
+      const timeSec = Math.max(0.5, (Date.now() - state.questionStartTime) / 1000);
+      state.answers[state.currentIndex] = {
+        selectedIndex,
+        isCorrect: selectedIndex === q.correctIndex,
+        timeSec
+      };
+
+      setTimeout(() => {
+        if (state.currentIndex + 1 < state.questions.length) {
+          SFX.slide();
+          els.questionCard.classList.remove('slide-in-right', 'slide-in-left');
+          els.questionCard.classList.add('slide-out-left');
+          setTimeout(() => {
+            state.currentIndex++;
+            renderQuestion('next');
+            state.isTransitioning = false;
+          }, 250);
+        } else {
+          runAnalyzingSequence();
+        }
+      }, 240);
+    }
+
+    function goToPrevQuestion() {
+      if (state.isTransitioning || state.currentIndex <= 0) return;
+      state.isTransitioning = true;
+      clearInterval(state.timerInterval);
+      SFX.slide();
+      els.questionCard.classList.remove('slide-in-right', 'slide-in-left');
+      els.questionCard.classList.add('slide-out-right');
+      setTimeout(() => {
+        state.currentIndex--;
+        renderQuestion('prev');
+        state.isTransitioning = false;
+      }, 250);
+    }
+
+    function runAnalyzingSequence() {
+      showScreen('analyzing', () => {
+        const stepEl = document.getElementById('analyzingStepText');
+        const barEl = document.getElementById('analyzingBar');
+        barEl.style.width = '15%';
+        const steps = [
+          { text: '4대 인지 영역별 가중치 점수 산출 중...', pct: 35 },
+          { text: '풀이 속도 및 정규분포 백분위 매핑 중...', pct: 72 },
+          { text: '맞춤형 두뇌 분석 리포트 생성 완료!', pct: 100 }
+        ];
+
+        steps.forEach((st, idx) => {
+          setTimeout(() => {
+            stepEl.style.opacity = '0';
+            setTimeout(() => {
+              stepEl.textContent = st.text;
+              stepEl.style.opacity = '1';
+              barEl.style.width = `${st.pct}%`;
+            }, 160);
+          }, idx * 500);
+        });
+
+        setTimeout(() => {
+          state.isTransitioning = false;
+          finishTest();
+        }, 1700);
+      });
+    }
+
+    // ============================================================================
+    // 정밀 IQ 분석 & 결과 리포트 렌더링
+    // ============================================================================
+    function finishTest() {
+      const total = state.questions.length;
+      let correctCount = 0;
+      let weightedScore = 0;
+      let maxWeightedScore = 0;
+      let speedBonus = 0;
+      let totalTimeSec = 0;
+
+      const domainStats = {
+        matrix: { correct: 0, total: 0 },
+        sequence: { correct: 0, total: 0 },
+        spatial: { correct: 0, total: 0 },
+        logic: { correct: 0, total: 0 }
+      };
+
+      state.questions.forEach((q, i) => {
+        const ans = state.answers[i] || { selectedIndex: 0, isCorrect: false, timeSec: QUESTION_TIME_LIMIT };
+        const w = DIFF_META[q.difficulty].weight;
+        maxWeightedScore += w;
+        totalTimeSec += ans.timeSec;
+        domainStats[q.domain].total++;
+
+        if (ans.isCorrect) {
+          correctCount++;
+          weightedScore += w;
+          domainStats[q.domain].correct++;
+          // 빠르고 정확한 풀이에 최대 소폭 가산점 (찍기 오답에는 미적용)
+          const fastRatio = Math.max(0, (25 - ans.timeSec) / 25);
+          speedBonus += fastRatio * 0.08 * w;
+        }
+      });
+
+      const normalizedRatio = Math.min(1.06, (weightedScore + speedBonus) / maxWeightedScore);
+      const estimatedIQ = Math.round(Math.min(145, Math.max(75, 76 + normalizedRatio * 66)));
+
+      const zScore = (estimatedIQ - 100) / 15;
+      const percentile = normalCDF(zScore) * 100;
+      const topPercent = Math.max(0.1, 100 - percentile);
+      const topPercentStr = topPercent < 10 ? topPercent.toFixed(1) : Math.round(topPercent).toString();
+
+      let gradeText = '평균 범위';
+      if (estimatedIQ >= 132) gradeText = '최상위 영재 수준 (멘사권)';
+      else if (estimatedIQ >= 120) gradeText = '매우 우수한 지능';
+      else if (estimatedIQ >= 110) gradeText = '우수한 지능';
+      else if (estimatedIQ >= 95) gradeText = '평균 상~중 수준';
+      else gradeText = '집중력 워밍업 필요';
+
+      const accuracy = Math.round((correctCount / total) * 100);
+      const avgTime = totalTimeSec / total;
+
+      saveHistory({
+        date: new Date().toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+        iq: estimatedIQ,
+        accuracy,
+        count: total
+      });
+
+      showScreen('result', () => {
+        SFX.fanfare(estimatedIQ);
+        const badgeWrap = document.getElementById('iqBadgeWrapper');
+        badgeWrap.classList.remove('pop-zoom-in');
+        void badgeWrap.offsetWidth;
+        badgeWrap.classList.add('pop-zoom-in');
+        animateValue(document.getElementById('iqScoreDisplay'), 0, estimatedIQ, 1050);
+      });
+
+      document.getElementById('iqGradeBadge').textContent = `상위 ${topPercentStr}% · ${gradeText}`;
+      document.getElementById('statAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('statCorrectCount').textContent = `${correctCount} / ${total}문항`;
+      document.getElementById('statAvgTime').textContent = `${avgTime.toFixed(1)}초`;
+      document.getElementById('statTotalTime').textContent = `총 ${Math.round(totalTimeSec)}초`;
+      document.getElementById('statPercentile').textContent = `상위 ${topPercentStr}%`;
+
+      renderBellCurve(estimatedIQ);
+      renderDomainCharts(domainStats);
+      renderAnalysisComments(domainStats, avgTime, estimatedIQ);
+      state.reviewFilter = 'all';
+      updateFilterButtons();
+      renderReviewList();
+    }
+
+    // 정규분포 곡선 SVG
+    function renderBellCurve(iq) {
+      const width = 420;
+      const height = 190;
+      const padX = 24;
+      const padY = 26;
+      const minIQ = 55;
+      const maxIQ = 145;
+
+      const xOf = val => padX + ((val - minIQ) / (maxIQ - minIQ)) * (width - padX * 2);
+      const yOf = val => {
+        const z = (val - 100) / 15;
+        const density = Math.exp(-0.5 * z * z);
+        return height - padY - density * (height - padY * 2.2);
+      };
+
+      let pathD = '';
+      let fillD = `M ${xOf(minIQ)} ${height - padY}`;
+      for (let v = minIQ; v <= maxIQ; v += 1) {
+        const x = xOf(v);
+        const y = yOf(v);
+        pathD += (v === minIQ ? `M ${x} ${y}` : ` L ${x} ${y}`);
+        if (v <= iq) fillD += ` L ${x} ${y}`;
+      }
+      fillD += ` L ${xOf(iq)} ${height - padY} Z`;
+
+      const userX = xOf(iq);
+      const userY = yOf(iq);
+      const ticks = [70, 85, 100, 115, 130, 145];
+
+      const svg = `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto">
+          <defs>
+            <linearGradient id="bellFill" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.12" />
+              <stop offset="100%" stop-color="#6366f1" stop-opacity="0.45" />
+            </linearGradient>
+          </defs>
+          <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" stroke="#334155" stroke-width="1.5" />
+          <path d="${fillD}" fill="url(#bellFill)" />
+          <path d="${pathD}" fill="none" stroke="#94a3b8" stroke-width="2.5" class="bell-path-draw" />
+          ${ticks.map(t => `
+            <line x1="${xOf(t)}" y1="${height - padY}" x2="${xOf(t)}" y2="${height - padY + 5}" stroke="#475569" stroke-width="1.5" />
+            <text x="${xOf(t)}" y="${height - 5}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">${t}</text>
+          `).join('')}
+          <g class="pop-zoom-in" style="transform-origin: ${userX}px ${userY}px; animation-delay: 0.45s; opacity: 0;">
+            <line x1="${userX}" y1="${userY}" x2="${userX}" y2="${height - padY}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" />
+            <circle cx="${userX}" cy="${userY}" r="6" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5" />
+            <rect x="${Math.min(Math.max(userX - 32, 10), width - 74)}" y="${Math.max(userY - 30, 4)}" width="64" height="22" rx="6" fill="#0284c7" />
+            <text x="${Math.min(Math.max(userX, 42), width - 42)}" y="${Math.max(userY - 15, 19)}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">IQ ${iq}</text>
+          </g>
+        </svg>
+      `;
+      document.getElementById('bellCurveContainer').innerHTML = svg;
+    }
+
+    // 4대 영역 막대 차트
+    function renderDomainCharts(domainStats) {
+      const container = document.getElementById('domainChartsContainer');
+      container.innerHTML = Object.keys(DOMAIN_META).map(key => {
+        const meta = DOMAIN_META[key];
+        const st = domainStats[key];
+        const pct = st.total > 0 ? Math.round((st.correct / st.total) * 100) : 0;
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span class="text-slate-200">${meta.name}</span>
+              <span class="text-slate-400">${st.correct}/${st.total} (${pct}%)</span>
+            </div>
+            <div class="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div class="h-full rounded-full bg-gradient-to-r ${meta.barClass} transition-all duration-700" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 맞춤형 분석 코멘트
+    function renderAnalysisComments(domainStats, avgTime, iq) {
+      const entries = Object.keys(domainStats).map(k => ({
+        key: k,
+        name: DOMAIN_META[k].name,
+        pct: domainStats[k].total ? domainStats[k].correct / domainStats[k].total : 0
+      }));
+      entries.sort((a, b) => b.pct - a.pct);
+      const best = entries[0];
+      const worst = entries[entries.length - 1];
+
+      const speedComment = avgTime < 10
+        ? '직관적 정보 처리 속도가 매우 빠릅니다. 고난도 문제에서 한 번 더 검산하면 더 높은 점수를 얻을 수 있습니다.'
+        : avgTime < 22
+          ? '정확도와 속도의 균형이 이상적입니다. 복잡한 규칙을 안정적으로 분해하는 패턴을 보입니다.'
+          : '신중하고 분석적인 풀이 스타일입니다. 시간 압박 속에서도 규칙을 끝까지 추적하는 끈기가 돋보입니다.';
+
+      const cards = [
+        {
+          title: `강점 영역 · ${best.name}`,
+          color: 'text-emerald-400',
+          body: `${best.name} 영역에서 ${Math.round(best.pct * 100)}%의 정답률을 기록하며 가장 뛰어난 인지 강점을 보였습니다.`
+        },
+        {
+          title: `보완 포인트 · ${worst.name}`,
+          color: 'text-amber-400',
+          body: worst.pct === 1
+            ? '모든 영역에서 완벽한 균형을 이루었습니다! 심화 테스트(16문제)로 한계에 도전해 보세요.'
+            : `${worst.name} 영역(${Math.round(worst.pct * 100)}%)의 오답 노트 해설을 복기하면 종합 IQ 지표를 빠르게 끌어올릴 수 있습니다.`
+        },
+        {
+          title: `처리 속도 · 평균 ${avgTime.toFixed(1)}초`,
+          color: 'text-sky-400',
+          body: speedComment
+        }
+      ];
+
+      document.getElementById('analysisComments').innerHTML = cards.map(c => `
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="text-xs font-bold ${c.color}">${c.title}</div>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-300">${c.body}</p>
+        </div>
+      `).join('');
+    }
+
+    // 오답 노트 아코디언 리스트
+    function updateFilterButtons() {
+      const allBtn = document.getElementById('filterAllBtn');
+      const wrongBtn = document.getElementById('filterWrongBtn');
+      const isAll = state.reviewFilter === 'all';
+      allBtn.className = isAll
+        ? 'rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition'
+        : 'rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:border-slate-500';
+      wrongBtn.className = !isAll
+        ? 'rounded-xl bg-rose-500 px-3 py-1.5 text-xs font-bold text-white transition'
+        : 'rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-300 transition hover:border-slate-500';
+    }
+
+    function renderReviewList() {
+      const container = document.getElementById('reviewList');
+      const labels = ['1', '2', '3', '4'];
+      const items = state.questions
+        .map((q, i) => ({ q, ans: state.answers[i], i }))
+        .filter(item => state.reviewFilter === 'all' || !item.ans.isCorrect);
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center text-sm font-semibold text-emerald-400">틀린 문제가 없습니다! 완벽한 결과입니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(({ q, ans, i }) => {
+        const statusBadge = ans.isCorrect
+          ? `<span class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-400">정답</span>`
+          : `<span class="rounded-md bg-rose-500/15 px-2 py-0.5 text-xs font-bold text-rose-400">오답</span>`;
+
+        return `
+          <div class="accordion-item overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 transition-colors hover:border-slate-700">
+            <button type="button" class="accordion-trigger flex w-full items-center justify-between gap-3 p-4 text-left hover:bg-slate-800/50 focus:outline-none">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono text-xs font-bold text-slate-400">Q${i + 1}</span>
+                ${statusBadge}
+                <span class="rounded-md px-2 py-0.5 text-xs font-semibold ${DOMAIN_META[q.domain].badgeClass}">${DOMAIN_META[q.domain].name}</span>
+                <span class="text-xs text-slate-400">${DIFF_META[q.difficulty].label} · ${ans.timeSec.toFixed(1)}초</span>
+              </div>
+              <svg class="accordion-chevron h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div class="accordion-content">
+              <div class="accordion-inner">
+                <div class="space-y-4 border-t border-slate-800 bg-slate-950/50 p-4 sm:p-5">
+                  <p class="text-sm font-semibold text-slate-200">${q.prompt}</p>
+                  <div class="flex justify-center overflow-x-auto">${q.visualHtml}</div>
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div class="rounded-xl border ${ans.isCorrect ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-rose-500/40 bg-rose-500/5'} p-3">
+                      <div class="text-xs font-bold ${ans.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">내가 고른 답 (${labels[ans.selectedIndex]}번)</div>
+                      <div class="mt-2 flex justify-center">${q.options[ans.selectedIndex].html}</div>
+                    </div>
+                    <div class="rounded-xl border border-sky-500/40 bg-sky-500/5 p-3">
+                      <div class="text-xs font-bold text-sky-400">정답 (${labels[q.correctIndex]}번)</div>
+                      <div class="mt-2 flex justify-center">${q.options[q.correctIndex].html}</div>
+                    </div>
+                  </div>
+                  <div class="rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                    <span class="font-bold text-sky-400">규칙 해설: </span>${q.explanation}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.accordion-trigger').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SFX.click();
+          btn.closest('.accordion-item').classList.toggle('open');
+        });
+      });
+    }
+
+    // ============================================================================
+    // 최근 기록 저장 (localStorage)
+    // ============================================================================
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveHistory(entry) {
+      try {
+        const list = loadHistory();
+        list.unshift(entry);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 6)));
+      } catch (_) {}
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      if (list.length === 0) {
+        els.historySection.classList.add('hidden');
+        return;
+      }
+      els.historySection.classList.remove('hidden');
+      els.historyList.innerHTML = list.map(item => `
+        <div class="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+          <div>
+            <div class="text-xs text-slate-400">${item.date} · ${item.count}문항</div>
+            <div class="mt-0.5 text-xs font-semibold text-emerald-400">정답률 ${item.accuracy}%</div>
+          </div>
+          <div class="rounded-xl bg-sky-500/15 px-3 py-1.5 font-mono text-sm font-extrabold text-sky-300">
+            IQ ${item.iq}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // -------------------- 이벤트 바인딩 --------------------
+    document.getElementById('startTestBtn').addEventListener('click', startTest);
+    document.getElementById('retryBtn').addEventListener('click', startTest);
+    document.getElementById('prevQuestionBtn').addEventListener('click', goToPrevQuestion);
+    document.getElementById('backHomeBtn').addEventListener('click', () => {
+      SFX.click();
+      clearInterval(state.timerInterval);
+      showScreen('start');
+    });
+    document.getElementById('homeLogoBtn').addEventListener('click', () => {
+      SFX.click();
+      clearInterval(state.timerInterval);
+      showScreen('start');
+    });
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      SFX.click();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+      renderHistory();
+    });
+    document.getElementById('filterAllBtn').addEventListener('click', () => {
+      SFX.click();
+      state.reviewFilter = 'all';
+      updateFilterButtons();
+      renderReviewList();
+    });
+    document.getElementById('filterWrongBtn').addEventListener('click', () => {
+      SFX.click();
+      state.reviewFilter = 'wrong';
+      updateFilterButtons();
+      renderReviewList();
+    });
+    els.sfxToggleBtn.addEventListener('click', () => {
+      SFX.toggle();
+      updateSfxButtonUI();
+    });
+
+    // 키보드 단축키 (1~4번 선택)
+    document.addEventListener('keydown', (e) => {
+      if (state.currentScreen !== 'quiz' || state.isTransitioning) return;
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        const btn = els.optionsContainer.querySelector(`.option-btn[data-idx="${idx}"]`);
+        if (btn) handleAnswer(idx, btn);
+      }
+    });
+
+    // 초기화
+    updateSfxButtonUI();
+    renderHistory();
+  </script>
+</body>
+</html>

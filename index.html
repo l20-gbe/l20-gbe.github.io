@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>똥 피하기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+  html, body {
+    margin: 0; height: 100%; background: #0b0b1a;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; touch-action: none; user-select: none;
+  }
+  #screen {
+    position: relative;
+    width: min(100vw, calc(100vh * 400 / 600));
+    height: min(100vh, calc(100vw * 600 / 400));
+  }
+  #screen canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none;
+    image-rendering: crisp-edges;    /* 구형 브라우저 폴백 */
+    image-rendering: pixelated;      /* 도트 뭉개짐 방지 */
+  }
+  /* 브라운관 효과: 은은한 스캔라인 + 가장자리 비네팅 (클릭은 통과) */
+  .crt {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,0.11) 2px, rgba(0,0,0,0.11) 3px),
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(0,0,0,0.25) 100%);
+  }
+  .crt-off .crt { display: none; }
+</style>
+</head>
+<body>
+<div id="screen">
+  <canvas id="game" width="400" height="600"></canvas>
+  <div class="crt"></div>
+</div>
+
+<script>
+'use strict';
+
+/* ───────────── 설정 ───────────── */
+const CONFIG = {
+  width: 400,
+  height: 600,
+  px: 3,                       // 도트 1개 = 화면 3px (모든 에셋 공통 배율)
+  groundH: 48,                 // 잔디+흙 타일 2줄 (8x8 타일 x 배율 3 x 2줄)
+  step: 1000 / 60,
+  maxFrameDelta: 250,
+  player: { accel: 0.9, friction: 0.82, maxSpeed: 7, animTicks: 6 },
+  obstacle: { gravity: 0.18, maxFall: 14 },
+  spawn: { startInterval: 60, minInterval: 18, decay: 0.93 },
+  scorePerDrop: 10,
+  restartDelay: 400,
+  hitScale: 0.75,              // 판정 박스 = 보이는 스프라이트의 75% (가로세로 25% 축소)
+  splatFrames: 12,             // 12스텝 = 0.2초
+  shakeFrames: 32,
+  shakeAmp: 14,
+  levelScore: 100,             // 100점마다 레벨업
+  speedPerLevel: 0.06,         // 레벨(100점)당 낙하 속도 +6% (점수에 비례해 부드럽게)
+  maxSpeedMul: 2.2,
+  levelUpFrames: 60,
+  goldBonus: 100,   goldChance: 0.06,
+  giantLevel: 4,    giantChance: 0.10, giantShakeFrames: 12,   // 중반(300점~)
+  diarrheaLevel: 7, diarrheaChance: 0.12                       // 후반(600점~)
+};
+const GROUND_Y = CONFIG.height - CONFIG.groundH;
+const FONT = '"Galmuri11", "DungGeunMo", "Courier New", monospace';   // 한글 도트 폰트 (CDN) + 폴백
+const MAX_PARTICLES = 300;
+
+// 배열을 새로 만들지 않고 제자리에서 정리 (GC 부담/누적 방지)
+const prune = (arr, keep) => {
+  let j = 0;
+  for (let i = 0; i < arr.length; i++) if (keep(arr[i])) arr[j++] = arr[i];
+  arr.length = j;
+};
+
+/* ───────────── 픽셀 에셋 (문자 매트릭스 → 오프스크린 캔버스) ───────────── */
+const PAL = {
+  O: '#7a5200', a: '#fff3b0', g: '#ffcf1f', q: '#c28a00',          // 황금 똥
+  n: '#3a0a0a', r: '#ff8a6b', d: '#c0392b', z: '#7a1b14', f: '#ffb347',  // 설사 똥
+  K: '#1a1a2e', S: '#ffcc99', H: '#4a2f1b', R: '#e03c3c', P: '#2a5bd7',
+  M: '#c0392b', Y: '#ffe14d',                                  // 캐릭터
+  o: '#2b1405', h: '#d9a066', b: '#8a5a2b', s: '#5a3517',      // 똥: 외곽/하이라이트/기본/그림자
+  e: '#111111',                                                // 똥 눈
+  W: '#ffffff', C: '#bcd7ff',                                  // 구름
+  L: '#6fd14b', G: '#3fa535', D: '#2b7a2a',                    // 잔디
+  T: '#a0642d', U: '#6e3f1c', V: '#c28a4e'                     // 흙
+};
+
+const Pixel = {
+  // 문자 매트릭스를 1px = 1도트 크기의 캔버스로 변환 (flip: 좌우 반전)
+  make(rows, flip = false) {
+    const h = rows.length, w = rows[0].length;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    rows.forEach((row, y) => {
+      if (row.length !== w) console.warn('sprite row width mismatch', y, row);
+      for (let x = 0; x < w; x++) {
+        const color = PAL[row[flip ? w - 1 - x : x]];
+        if (color) { g.fillStyle = color; g.fillRect(x, y, 1, 1); }
+      }
+    });
+    return c;
+  },
+  // 투명하지 않은 도트의 외접 사각형(도트 단위) - 히트박스를 '보이는 몸' 기준으로 계산하기 위함
+  bounds(c) {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+      if (d[(y * c.width + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    }
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+};
+
+const ART = {
+  idle: [
+    '................',
+    '.....KKKKKK.....',
+    '....KHHHHHHK....',
+    '...KHHHHHHHHK...',
+    '...KHSSSSSSHK...',
+    '...KSSSSSSSSK...',
+    '...KSKSSSSKSK...',
+    '...KSSSSSSSSK...',
+    '...KSSSMMSSSK...',
+    '....KKSSSSKK....',
+    '...KRRRRRRRRK...',
+    '..KSKRRRRRRKSK..',
+    '..KSKRRRRRRKSK..',
+    '...KKPPPPPPKK...',
+    '....KPPKKPPK....',
+    '...KKKK..KKKK...'
+  ],
+  // 달리기 프레임 A: 팔 벌리고 큰 보폭 (오른쪽 방향, 왼쪽은 반전)
+  runA: [
+    '................',
+    '.....KKKKKK.....',
+    '....KHHHHHHK....',
+    '...KHHHHHHHHK...',
+    '...KHSSSSSSHK...',
+    '...KSSSSSSSSK...',
+    '...KSSSKSSKSK...',
+    '...KSSSSSSSSK...',
+    '...KSSSSSMMSK...',
+    '....KKSSSSKK....',
+    '...KRRRRRRRRK...',
+    '.KSKRRRRRRRRKSK.',
+    '..KKRRRRRRRRKK..',
+    '...KKPPPPPPKK...',
+    '...KPPK...KPPK..',
+    '..KKKK....KKKK..'
+  ],
+  // 달리기 프레임 B: 다리 모으고 팔 내림
+  runB: [
+    '................',
+    '.....KKKKKK.....',
+    '....KHHHHHHK....',
+    '...KHHHHHHHHK...',
+    '...KHSSSSSSHK...',
+    '...KSSSSSSSSK...',
+    '...KSSSKSSKSK...',
+    '...KSSSSSSSSK...',
+    '...KSSSSSMMSK...',
+    '....KKSSSSKK....',
+    '...KRRRRRRRRK...',
+    '..KSKRRRRRRKSK..',
+    '..KSKRRRRRRKSK..',
+    '...KKPPPPPPKK...',
+    '....KPPKKPPK....',
+    '....KKKKKKKK....'
+  ],
+  // 피격: X자 눈 + 머리 위 별 + 팔 올리고 다리 벌림
+  hit: [
+    '..Y....Y....Y...',
+    '.....KKKKKK.....',
+    '....KHHHHHHK....',
+    '...KHHHHHHHHK...',
+    '...KHSSSSSSHK...',
+    '...KKSKSSKSKK...',
+    '...KSKSSSSKSK...',
+    '...KKSKSSKSKK...',
+    '...KSSSMMSSSK...',
+    '....KKSSSSKK....',
+    '.KSKRRRRRRRRKSK.',
+    '..KKRRRRRRRRKK..',
+    '...KRRRRRRRRK...',
+    '...KKPPPPPPKK...',
+    '...KPPK..KPPK...',
+    '..KKKK....KKKK..'
+  ],
+  // 똥: 하이라이트(h) / 기본(b) / 그림자(s) 3단 톤 + 외곽선(o)
+  poop: [
+    '................',
+    '................',
+    '......oo........',
+    '.....obbo.......',
+    '....obhbbo......',
+    '....obhbbbo.....',
+    '...oobbbbboo....',
+    '..obhhbbbbbbo...',
+    '..obhbbbbbbsso..',
+    '...oosbbbssoo...',
+    '.obhhbbbbbbbbsso',
+    'obhhhbebbebbbsso',
+    'obhhbbebbebbbsso',
+    'obbbbbbeebbbssso',
+    'osbbbbbbbbbsssso',
+    '.oooooooooooooo.'
+  ],
+  // 거대 똥: 4단 몸통 + 화난 눈썹과 이빨
+  giant: [
+    '................',
+    '.......oo.......',
+    '......obbo......',
+    '.....obhbbo.....',
+    '....oobhbbboo...',
+    '...obhhbbbbbso..',
+    '..oobhbbbbbbsoo.',
+    '.obhhbbbbbbbbsso',
+    '.obheebbbbeebsso',
+    'obhhbWebbeWbbsso',
+    'obbbeeeeeeebbsso',
+    'obbbeWeWeWebbsso',
+    'obbbbeeeeebbbsso',
+    'osbbbbbbbbbbssso',
+    'osssbbbbbbbsssso',
+    '.oooooooooooooo.'
+  ],
+  // 설사 똥: 붉은 물방울 + 속도선 + 휘둥그레진 눈
+  diarrhea: [
+    '.....f..f..f....',
+    '.....f..f..f....',
+    '......f.f.f.....',
+    '.......nn.......',
+    '......nrdn......',
+    '.....nrrddn.....',
+    '....nrrrdddn....',
+    '...nrrrdddddn...',
+    '..nrWeddddWezn..',
+    '..nrrddddddzzn..',
+    '..nrdeeeeeedzn..',
+    '...nrdddddddzn..',
+    '....nrddddddzn..',
+    '.....nzdddzzn...',
+    '......nzzzzn....',
+    '.......nnnn.....'
+  ],
+  splatA: [
+    '................',
+    '......oooo......',
+    '....oohbbbboo...',
+    '..oohhbbbbbbsoo.',
+    '.ohhbbbbbbbbbsso',
+    'obbbbbbbbbbbssso',
+    'osbbbbbbbbssssso',
+    '.oooooooooooooo.'
+  ],
+  splatB: [
+    '................',
+    '................',
+    '................',
+    '..bo........ob..',
+    '.....oooooo.....',
+    '.ooohbbbbbbsooo.',
+    'ohhbbbbbbbbbbsso',
+    '.oooooooooooooo.'
+  ],
+  crtOn: [
+    '..........',
+    '.WWWWWWWW.',
+    '.WCCCCCCW.',
+    '.WPPPPPPW.',
+    '.WCCCCCCW.',
+    '.WPPPPPPW.',
+    '.WCCCCCCW.',
+    '.WWWWWWWW.',
+    '...WWWW...',
+    '..WWWWWW..'
+  ],
+  crtOff: [
+    '..........',
+    '.WWWWWWWW.',
+    '.WKKKKKKW.',
+    '.WKKKKKKW.',
+    '.WKKKKKKW.',
+    '.WKKKKKKW.',
+    '.WKKKKKKW.',
+    '.WWWWWWWW.',
+    '...WWWW...',
+    '..WWWWWW..'
+  ],
+  iconOn: [
+    '..........',
+    '....W...W.',
+    '...WW....W',
+    'WWWWW.W..W',
+    'WWWWW.W..W',
+    'WWWWW.W..W',
+    'WWWWW.W..W',
+    '...WW....W',
+    '....W...W.',
+    '..........'
+  ],
+  iconOff: [
+    '..........',
+    '....W.....',
+    '...WW.....',
+    'WWWWW.R..R',
+    'WWWWW..RR.',
+    'WWWWW..RR.',
+    'WWWWW.R..R',
+    '...WW.....',
+    '....W.....',
+    '..........'
+  ],
+  cloud: [
+    '......WWWW..........',
+    '....WWWWWWWW..WW....',
+    '..WWWWWWWWWWWWWWWW..',
+    '.WWWWWWWWWWWWWWWWWW.',
+    'WWWWWWWWWWWWWWWWWWWW',
+    'CCWWWWWWWWWWWWWWWWCC',
+    '.CCCCCCCCCCCCCCCCCC.'
+  ],
+  grass: [
+    'LLGLLGLL',
+    'GGGGGGGG',
+    'DGDGGDGD',
+    'TUTTTUTT',
+    'TTTVTTTT',
+    'TTTTTUTT',
+    'UTTTTTTV',
+    'TTVTTTTT'
+  ],
+  dirt: [
+    'TTTVTTTT',
+    'TUTTTTUT',
+    'TTTTTTTT',
+    'VTTTUTTV',
+    'TTTTTTTT',
+    'TTUTTTTT',
+    'TTTTTVTT',
+    'TUTTTTUT'
+  ]
+};
+
+// 스프라이트 사전 생성 (오른쪽/왼쪽 방향 각각)
+const SPRITES = {
+  1:  { idle: Pixel.make(ART.idle),       runA: Pixel.make(ART.runA),       runB: Pixel.make(ART.runB),       hit: Pixel.make(ART.hit) },
+  '-1': { idle: Pixel.make(ART.idle, true), runA: Pixel.make(ART.runA, true), runB: Pixel.make(ART.runB, true), hit: Pixel.make(ART.hit, true) }
+};
+const POOP = Pixel.make(ART.poop);
+const CLOUD = Pixel.make(ART.cloud);
+const SPLAT_A = Pixel.make(ART.splatA), SPLAT_B = Pixel.make(ART.splatB);
+const ICON = { on: Pixel.make(ART.iconOn), off: Pixel.make(ART.iconOff), crtOn: Pixel.make(ART.crtOn), crtOff: Pixel.make(ART.crtOff) };
+const PLAYER_BOUNDS = Pixel.bounds(SPRITES[1].idle);
+const POOP_BOUNDS = Pixel.bounds(POOP);
+
+const remap = (rows, map) => rows.map(r => [...r].map(c => map[c] || c).join(''));
+const stamp = (rows, pts, ch) => {
+  const g = rows.map(r => [...r]);
+  pts.forEach(([x, y]) => { g[y][x] = ch; });
+  return g.map(r => r.join(''));
+};
+// 황금 똥: 금빛 3톤 + 두 프레임으로 반짝이는 별
+const GOLD_BASE = remap(ART.poop, { o: 'O', h: 'a', b: 'g', s: 'q' });
+const POOP_GOLD = [
+  Pixel.make(stamp(GOLD_BASE, [[13,1],[12,2],[13,2],[14,2],[13,3],[2,3],[1,4],[2,4],[3,4],[2,5]], 'W')),
+  Pixel.make(stamp(GOLD_BASE, [[13,2],[2,4],[6,10]], 'W'))
+];
+const POOP_GIANT = Pixel.make(ART.giant), GIANT_BOUNDS = Pixel.bounds(POOP_GIANT);
+const POOP_DIA = Pixel.make(ART.diarrhea), DIA_BOX = { x: 2, y: 3, w: 12, h: 13 };  // 속도선 제외한 몸통
+const RED = { o: 'n', h: 'r', b: 'd', s: 'z' };
+const SPLAT_RED_A = Pixel.make(remap(ART.splatA, RED)), SPLAT_RED_B = Pixel.make(remap(ART.splatB, RED));
+
+// 똥 종류별 물리/판정 (grav·fall: 중력/최대낙하속도 배율, v0: 초기 속도, hitK: 판정 배율)
+const TYPES = {
+  normal:   { box: POOP_BOUNDS,  hitK: CONFIG.hitScale, grav: 1,    fall: 1,    v0: 0 },
+  gold:     { box: POOP_BOUNDS,  hitK: 1.0,             grav: 0.85, fall: 0.9,  v0: 0 },   // 먹기 쉽게 판정 넉넉
+  giant:    { box: GIANT_BOUNDS, hitK: CONFIG.hitScale, grav: 0.5,  fall: 0.55, v0: 0 },   // 느리게
+  diarrhea: { box: DIA_BOX,      hitK: CONFIG.hitScale, grav: 1.5,  fall: 1.5,  v0: 2 }    // 1.5배 빠르게
+};
+
+/* ───────────── 배경 ───────────── */
+const Background = {
+  sky: null, ground: null, clouds: [],
+
+  init() {
+    const { width: W, height: H, px } = CONFIG;
+    const gw = Math.ceil(W / px), gh = Math.ceil(H / px);
+
+    // 90년대 DOS 느낌의 밴딩 + 체커보드 디더링 하늘
+    const bands = ['#1c3f94', '#2457c5', '#2f6fe0', '#4a8cf0', '#6aa8f7', '#8cc2ff'];
+    this.sky = document.createElement('canvas');
+    this.sky.width = gw; this.sky.height = gh;
+    const g = this.sky.getContext('2d');
+    const bh = gh / bands.length;
+    for (let y = 0; y < gh; y++) {
+      const f = y / bh, i = Math.min(bands.length - 1, Math.floor(f)), t = f - i;
+      for (let x = 0; x < gw; x++) {
+        const dither = i < bands.length - 1 && t > 0.8 && (x + y) % 2 === 0;
+        g.fillStyle = bands[dither ? i + 1 : i];
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+
+    // 잔디(윗줄) + 흙(아랫줄) 타일
+    const tiles = Math.ceil(gw / 8);
+    this.ground = document.createElement('canvas');
+    this.ground.width = tiles * 8; this.ground.height = 16;
+    const gg = this.ground.getContext('2d');
+    const grass = Pixel.make(ART.grass), dirt = Pixel.make(ART.dirt);
+    for (let i = 0; i < tiles; i++) { gg.drawImage(grass, i * 8, 0); gg.drawImage(dirt, i * 8, 8); }
+
+    // 천천히 흐르는 구름 (scale은 px의 정수배)
+    this.clouds = [
+      { x: 30,  y: 70,  s: 3, v: 0.15 },
+      { x: 240, y: 150, s: 6, v: 0.30 },
+      { x: 350, y: 270, s: 3, v: 0.22 },
+      { x: 100, y: 360, s: 3, v: 0.12 }
+    ];
+  },
+
+  update() {
+    for (const c of this.clouds) {
+      c.x += c.v;
+      if (c.x > CONFIG.width) c.x = -CLOUD.width * c.s;
+    }
+  },
+
+  draw(ctx) {
+    const { width: W, height: H, px } = CONFIG;
+    ctx.drawImage(this.sky, 0, 0, this.sky.width * px, this.sky.height * px);
+    for (const c of this.clouds) {
+      // 도트 격자에 스냅해서 이동 중에도 픽셀이 일렁이지 않게 함
+      ctx.drawImage(CLOUD, Math.round(c.x / px) * px, c.y, CLOUD.width * c.s, CLOUD.height * c.s);
+    }
+    ctx.drawImage(this.ground, 0, GROUND_Y, this.ground.width * px, this.ground.height * px);
+  }
+};
+
+/* ───────────── 입력 ───────────── */
+const Input = {
+  keys: new Set(),
+  pointers: new Map(),
+
+  get dir() {
+    let d = 0;
+    if (this.keys.has('ArrowLeft')  || this.keys.has('KeyA')) d -= 1;
+    if (this.keys.has('ArrowRight') || this.keys.has('KeyD')) d += 1;
+    for (const x of this.pointers.values()) d += x < CONFIG.width / 2 ? -1 : 1;
+    return Math.max(-1, Math.min(1, d));
+  },
+
+  init(canvas, onRestart) {
+    window.addEventListener('keydown', e => {
+      if (['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      Sound.unlock();
+      this.keys.add(e.code);
+      if (e.code === 'Space' && !e.repeat) onRestart();
+      if (e.code === 'KeyM' && !e.repeat) Sound.toggle();
+      if (e.code === 'KeyC' && !e.repeat) CRT.toggle();
+      if (e.code === 'KeyH' && !e.repeat) Game.debug = !Game.debug;   // 히트박스 표시
+    });
+    window.addEventListener('keyup', e => this.keys.delete(e.code));
+    window.addEventListener('blur', () => { this.keys.clear(); this.pointers.clear(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.keys.clear(); this.pointers.clear(); } });
+
+    const toLogicalX = e => {
+      const r = canvas.getBoundingClientRect();
+      return (e.clientX - r.left) * (CONFIG.width / r.width);
+    };
+    const toLogicalY = e => {
+      const r = canvas.getBoundingClientRect();
+      return (e.clientY - r.top) * (CONFIG.height / r.height);
+    };
+    canvas.addEventListener('pointerdown', e => {
+      Sound.unlock();
+      const btn = UI.hit(toLogicalX(e), toLogicalY(e));
+      if (btn) { UI.press(btn); return; }   // 버튼은 이동/시작으로 새지 않게
+      canvas.setPointerCapture(e.pointerId);
+      this.pointers.set(e.pointerId, toLogicalX(e));
+      onRestart();
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, toLogicalX(e));
+    });
+    const release = e => this.pointers.delete(e.pointerId);
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+  }
+};
+
+/* ───────────── 엔티티 ───────────── */
+class Player {
+  constructor() {
+    this.size = 16 * CONFIG.px;           // 스프라이트 16x16 → 48px
+    this.w = this.h = this.size;
+    this.reset();
+  }
+  reset() {
+    this.x = (CONFIG.width - this.w) / 2;
+    this.y = GROUND_Y - this.h;
+    this.vx = 0;
+    this.facing = 1;
+    this.animTick = 0;
+  }
+  // 보이는 몸통(외접 박스)의 75%만 판정 → 스치듯 아슬아슬하게 피해짐
+  get hitbox() {
+    const p = CONFIG.px, b = PLAYER_BOUNDS, k = CONFIG.hitScale;
+    const w = b.w * p * k, h = b.h * p * k;
+    return { x: this.x + (b.x + b.w / 2) * p - w / 2, y: this.y + (b.y + b.h / 2) * p - h / 2, w, h };
+  }
+  // 반환값: 급선회했다면 직전 속도(먼지 방향용), 아니면 0
+  update(dir) {
+    const p = CONFIG.player, prevVx = this.vx;
+    const turned = dir !== 0 && Math.sign(prevVx) === -dir && Math.abs(prevVx) > 2.5;
+    this.vx += dir * p.accel;
+    if (dir === 0) this.vx *= p.friction;
+    this.vx = Math.max(-p.maxSpeed, Math.min(p.maxSpeed, this.vx));
+    this.x += this.vx;
+    if (this.x < 0) { this.x = 0; this.vx = 0; }
+    if (this.x > CONFIG.width - this.w) { this.x = CONFIG.width - this.w; this.vx = 0; }
+
+    if (dir !== 0) this.facing = dir;
+    else if (Math.abs(this.vx) > 0.5) this.facing = Math.sign(this.vx);
+    this.animTick = (dir !== 0 || Math.abs(this.vx) > 0.5) ? this.animTick + 1 : 0;
+    return turned ? prevVx : 0;
+  }
+  draw(ctx, hit) {
+    const set = SPRITES[this.facing];
+    let img = set.idle;
+    if (hit) img = set.hit;
+    else if (this.animTick > 0) {
+      img = Math.floor(this.animTick / CONFIG.player.animTicks) % 2 === 0 ? set.runA : set.runB;
+    }
+    const px = CONFIG.px;
+    ctx.drawImage(img, Math.round(this.x / px) * px, this.y, this.w, this.h);
+  }
+}
+
+class Obstacle {
+  constructor(type = 'normal', speedMul = 1) {
+    const t = TYPES[type];
+    this.type = type; this.t = t; this.speedMul = speedMul; this.age = 0;
+    this.scale = type === 'giant' ? 3 * 1.8 : (Math.random() < 0.5 ? 2 : 3);   // 거대 똥: 기본(3배) 대비 1.8배
+    this.half = 8 * this.scale;
+    this.r = t.hitK * Math.min(t.box.w, t.box.h) / 2 * this.scale;
+    this.x = this.half + Math.random() * (CONFIG.width - this.half * 2);
+    this.y = -this.half;
+    this.vy = t.v0 * speedMul;
+  }
+  update() {
+    const o = CONFIG.obstacle, m = this.speedMul;
+    this.vy = Math.min(this.vy + o.gravity * m * this.t.grav, o.maxFall * m * this.t.fall);
+    this.y += this.vy;
+    this.age++;
+  }
+  get landed() { return this.y + this.half >= GROUND_Y; }
+  get hy() { return this.y + (this.t.box.y + this.t.box.h / 2 - 8) * this.scale; }
+  get sprite() {
+    switch (this.type) {
+      case 'gold': return POOP_GOLD[Math.floor(this.age / 8) % 2];
+      case 'giant': return POOP_GIANT;
+      case 'diarrhea': return POOP_DIA;
+      default: return POOP;
+    }
+  }
+  hits(box) {
+    const cx = Math.max(box.x, Math.min(this.x, box.x + box.w));
+    const cy = Math.max(box.y, Math.min(this.hy, box.y + box.h));
+    const dx = this.x - cx, dy = this.hy - cy;
+    return dx * dx + dy * dy < this.r * this.r;
+  }
+  draw(ctx) {
+    const px = CONFIG.px, d = this.half * 2;
+    ctx.drawImage(this.sprite, Math.round((this.x - this.half) / px) * px, Math.round((this.y - this.half) / px) * px, d, d);
+  }
+}
+
+/* ───────────── 최고 기록 (localStorage, 접근 불가 환경에서도 안전) ───────────── */
+const Store = {
+  key: 'dongpigi.highscore',
+  load() { try { return parseInt(localStorage.getItem(this.key), 10) || 0; } catch (e) { return 0; } },
+  save(v) { try { localStorage.setItem(this.key, String(v)); } catch (e) { /* 저장 불가 시 메모리로만 유지 */ } },
+  flag(name, def) { try { const v = localStorage.getItem('dongpigi.' + name); return v === null ? def : v === '1'; } catch (e) { return def; } },
+  setFlag(name, on) { try { localStorage.setItem('dongpigi.' + name, on ? '1' : '0'); } catch (e) { /* ignore */ } }
+};
+
+/* ───────────── 사운드 (Web Audio 오실레이터, 외부 파일 없음) ───────────── */
+const Sound = {
+  ctx: null, master: null, enabled: true,
+
+  unlock() {                                   // 브라우저 정책상 첫 사용자 입력에서 생성/재개
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.25;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+
+  tone(type, f0, f1, dur, vol = 0.5, delay = 0) {
+    if (!this.enabled || !this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(this.master);
+    o.onended = () => { o.disconnect(); g.disconnect(); };   // 재생이 끝난 노드 즉시 해제
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+
+  // 퍽(낮게 떨어지는 사각파) + 뾱(위로 튀는 사각파), 매번 음정을 살짝 흔들어 단조로움 방지
+  land(heavy = false) {
+    const r = 0.9 + Math.random() * 0.25;
+    if (heavy) {                                   // 거대 똥: 묵직한 '쿵'
+      this.tone('sawtooth', 110, 30, 0.35, 0.8);
+      this.tone('square', 150 * r, 45, 0.18, 0.5);
+      return;
+    }
+    this.tone('square', 200 * r, 70 * r, 0.09, 0.5);
+    this.tone('square', 560 * r, 900 * r, 0.06, 0.3, 0.045);
+  },
+
+  levelUp() { [523, 659, 784, 1047].forEach((f, i) => this.tone('square', f, f, 0.08, 0.35, i * 0.07)); },
+
+  gold() {                                         // 코인 획득음
+    this.tone('square', 988, 988, 0.07, 0.4);
+    this.tone('square', 1319, 1319, 0.25, 0.4, 0.07);
+    this.tone('triangle', 2637, 2637, 0.2, 0.2, 0.07);
+  },
+
+  // 쿵 + 하강 멜로디(띠·로·리~) + 길게 떨어지는 슬라이드
+  gameOver() {
+    this.tone('sawtooth', 140, 35, 0.3, 0.7);
+    [392, 370, 349, 330].forEach((f, i) => {
+      this.tone('square', f, f, 0.13, 0.4, 0.08 + i * 0.14);
+      this.tone('triangle', f / 2, f / 2, 0.13, 0.4, 0.08 + i * 0.14);
+    });
+    this.tone('square', 311, 80, 0.75, 0.4, 0.64);
+    this.tone('triangle', 156, 40, 0.75, 0.4, 0.64);
+  },
+
+  start() {
+    this.tone('square', 392, 392, 0.07, 0.35);
+    this.tone('square', 587, 587, 0.1, 0.35, 0.07);
+  },
+
+  toggle() {
+    this.enabled = !this.enabled;
+    Store.setFlag('sound', this.enabled);
+    if (this.enabled) { this.unlock(); this.tone('square', 660, 880, 0.08, 0.4); }
+  }
+};
+
+/* ───────────── UI: 사운드 토글 버튼 (도트 아이콘) ───────────── */
+/* ───────────── 타이틀 로고: 폰트 비트맵을 도트 단위로 만들어 정수 배율 확대 ───────────── */
+const Logo = {
+  img: null, scale: 5,
+  build() {
+    const text = '똥 피하기', size = 12, pad = 3;
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const probe = mk(1, 1).getContext('2d');
+    probe.font = size + 'px ' + FONT;
+    const w = Math.ceil(probe.measureText(text).width) + pad * 2, h = size + pad * 2 + 2;
+    const m = mk(w, h), g = m.getContext('2d');
+    g.font = size + 'px ' + FONT; g.textBaseline = 'top'; g.fillStyle = '#fff';
+    g.fillText(text, pad, pad);
+    const id = g.getImageData(0, 0, w, h);                 // 안티앨리어싱 제거 → 순수 도트
+    for (let i = 3; i < id.data.length; i += 4) id.data[i] = id.data[i] > 110 ? 255 : 0;
+    g.putImageData(id, 0, 0);
+    const tint = color => {
+      const c = mk(w, h), x = c.getContext('2d');
+      x.drawImage(m, 0, 0); x.globalCompositeOperation = 'source-in';
+      x.fillStyle = color; x.fillRect(0, 0, w, h);
+      return c;
+    };
+    const dark = tint('#3a1a05'), gold = tint('#ffe14d'), orange = tint('#ff8a1f');
+    const out = mk(w, h), o = out.getContext('2d');
+    for (const [dx, dy] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1],[0,2],[1,2]]) o.drawImage(dark, dx, dy);   // 외곽선 + 그림자
+    o.drawImage(gold, 0, 0);
+    o.save(); o.beginPath(); o.rect(0, pad + size * 0.55, w, h); o.clip(); o.drawImage(orange, 0, 0); o.restore();         // 아래쪽 음영
+    this.img = out;
+    this.scale = Math.max(3, Math.min(6, Math.floor(360 / w)));
+  }
+};
+
+/* ───────────── CRT 스캔라인 (CSS 오버레이 on/off) ───────────── */
+const CRT = {
+  on: true,
+  init() { this.set(Store.flag('crt', true)); },
+  set(on) { this.on = on; document.getElementById('screen').classList.toggle('crt-off', !on); },
+  toggle() { this.set(!this.on); Store.setFlag('crt', this.on); }
+};
+
+/* ───────────── UI: 상단 우측 토글 버튼 (CRT / 사운드) ───────────── */
+const UI = {
+  list: [
+    { name: 'crt',   x: 304, y: 6, w: 42, h: 42 },
+    { name: 'sound', x: 352, y: 6, w: 42, h: 42 }
+  ],
+  hit(x, y) {
+    for (const b of this.list) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b.name;
+    return null;
+  },
+  press(name) { if (name === 'sound') Sound.toggle(); else CRT.toggle(); },
+  draw(ctx) {
+    const d = 10 * CONFIG.px;
+    for (const b of this.list) {
+      const img = b.name === 'sound' ? (Sound.enabled ? ICON.on : ICON.off) : (CRT.on ? ICON.crtOn : ICON.crtOff);
+      ctx.fillStyle = 'rgba(10,10,40,0.5)';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.drawImage(img, b.x + (b.w - d) / 2, b.y + (b.h - d) / 2, d, d);
+    }
+  }
+};
+
+/* ───────────── 이펙트: 스플랫 / 파티클 / 먼지 ───────────── */
+const Effects = {
+  splats: [],
+  particles: [],
+
+  clear() { this.splats.length = 0; this.particles.length = 0; },
+
+  splat(ob) {
+    const red = ob.type === 'diarrhea', big = ob.type === 'giant';
+    this.splats.push({ x: ob.x, s: ob.scale, t: 0, red });
+    const colors = red ? ['#ff8a6b', '#c0392b', '#7a1b14'] : ['#d9a066', '#8a5a2b', '#5a3517'];
+    const n = Math.round(5 + ob.scale * 2);
+    for (let i = 0; i < n; i++) {
+      const ang = -Math.PI * (0.1 + 0.8 * Math.random()), sp = (1.5 + Math.random() * 3.5) * (big ? 1.3 : 1);
+      this.particles.push({
+        x: ob.x + (Math.random() - 0.5) * (big ? 40 : 12), y: GROUND_Y - 4,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, g: 0.28,
+        life: 16 + Math.random() * 12, size: big && i % 3 === 0 ? CONFIG.px * 2 : CONFIG.px, color: colors[i % 3]
+      });
+    }
+  },
+
+  sparkle(x, y, n = 16) {                          // 황금 똥 반짝이
+    const colors = ['#fff3b0', '#ffd700', '#ffffff'];
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 3;
+      this.particles.push({
+        x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1, g: 0.05,
+        life: 24 + Math.random() * 14, size: CONFIG.px, color: colors[i % 3]
+      });
+    }
+  },
+
+  trail(ob) {                                      // 설사 똥 꼬리 잔상
+    this.particles.push({
+      x: ob.x + (Math.random() - 0.5) * ob.half, y: ob.y - ob.half * 0.6, vx: 0, vy: Math.random() * 0.4, g: 0,
+      life: 10, size: CONFIG.px, color: Math.random() < 0.5 ? '#ff8a6b' : '#ffb347'
+    });
+  },
+
+  popup(x, y, str) {                               // 떠오르는 점수 텍스트
+    this.particles.push({ x, y, vx: 0, vy: -0.8, g: 0, life: 40, str, color: '#ffe14d' });
+  },
+
+  dust(x, dir) {
+    for (let i = 0; i < 3; i++) {
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 14, y: GROUND_Y - CONFIG.px,
+        vx: dir * (0.4 + Math.random() * 1.2), vy: -(0.3 + Math.random() * 1.1), g: 0.05,
+        life: 12 + Math.random() * 8, size: CONFIG.px, color: '#ffffff'
+      });
+    }
+  },
+
+  update() {
+    for (const s of this.splats) s.t++;
+    prune(this.splats, s => s.t < CONFIG.splatFrames);
+    for (const p of this.particles) {
+      p.vy += p.g; p.x += p.vx; p.y += p.vy; p.life--;
+      if (p.y > GROUND_Y - p.size) { p.y = GROUND_Y - p.size; p.vy = 0; p.vx *= 0.7; }
+    }
+    prune(this.particles, p => p.life > 0);
+    if (this.particles.length > MAX_PARTICLES) this.particles.splice(0, this.particles.length - MAX_PARTICLES);   // 안전 상한
+  },
+
+  drawSplats(ctx) {
+    const px = CONFIG.px, half = CONFIG.splatFrames / 2;
+    for (const s of this.splats) {
+      const early = s.t < half;                       // 전반: 퍼지는 순간, 후반: 납작하게 식으며 페이드아웃
+      ctx.globalAlpha = early ? 1 : 1 - (s.t - half) / half;
+      const img = s.red ? (early ? SPLAT_RED_A : SPLAT_RED_B) : (early ? SPLAT_A : SPLAT_B);
+      const w = 16 * s.s, h = 8 * s.s;
+      ctx.drawImage(img, Math.round((s.x - w / 2) / px) * px, GROUND_Y - h, w, h);
+    }
+    ctx.globalAlpha = 1;
+  },
+
+  drawParticles(ctx) {
+    const px = CONFIG.px;
+    for (const p of this.particles) {
+      if (p.life < 8 && Math.floor(p.life) % 2 === 0) continue;   // 사라지기 직전 깜빡임
+      if (p.str) {
+        ctx.font = `24px ${FONT}`; ctx.textAlign = 'center';
+        ctx.fillStyle = '#000'; ctx.fillText(p.str, p.x + 1, p.y + 1);
+        ctx.fillStyle = p.color; ctx.fillText(p.str, p.x, p.y);
+        continue;
+      }
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x / px) * px, Math.round(p.y / px) * px, p.size, p.size);
+    }
+  }
+};
+
+/* ───────────── 게임 ───────────── */
+const Game = {
+  canvas: null, ctx: null,
+  state: 'playing',
+  player: new Player(),
+  obstacles: [],
+  score: 0,
+  spawnTimer: 0,
+  spawnInterval: CONFIG.spawn.startInterval,
+  gameOverAt: 0,
+  shake: 0, flash: 0, dustCd: 0, debug: false,
+  lastLevel: 1, levelUpT: 0, badgeT: 0, newRecord: false, highScore: 0, tick: 0,
+
+  init() {
+    this.canvas = document.getElementById('game');
+    this.ctx = this.canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;       // 도트 뭉개짐 방지
+    this.highScore = Store.load();
+    Sound.enabled = Store.flag('sound', true);
+    CRT.init();
+    Logo.build();
+    if (document.fonts) document.fonts.load('12px "Galmuri11"', '똥 피하기').then(() => Logo.build()).catch(() => {});
+    Background.init();
+    Input.init(this.canvas, () => this.restart());
+    this.reset();
+    this.state = 'title';                           // 타이틀 화면에서 시작
+
+    let last = performance.now(), acc = 0;
+    const frame = now => {
+      acc += Math.min(now - last, CONFIG.maxFrameDelta);
+      last = now;
+      while (acc >= CONFIG.step) { this.update(); acc -= CONFIG.step; }
+      this.render();
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  },
+
+  reset() {
+    this.state = 'playing';
+    this.score = 0;
+    this.obstacles = [];
+    this.spawnTimer = 0;
+    this.spawnInterval = CONFIG.spawn.startInterval;
+    this.player.reset();
+    Effects.clear();
+    this.shake = this.flash = this.dustCd = 0;
+    this.lastLevel = 1; this.levelUpT = this.badgeT = 0; this.newRecord = false;
+  },
+
+  restart() {
+    if (this.state === 'title') { this.reset(); Sound.start(); return; }
+    if (this.state === 'gameover' && performance.now() - this.gameOverAt > CONFIG.restartDelay) { this.reset(); Sound.start(); }
+  },
+
+  update() {
+    Background.update();                          // 구름/이펙트/흔들림은 게임오버 중에도 진행
+    Effects.update();
+    this.tick++;
+    if (this.shake > 0) this.shake--;
+    if (this.flash > 0) this.flash--;
+    if (this.levelUpT > 0) this.levelUpT--;
+    if (this.badgeT > 0) this.badgeT--;
+    if (this.state === 'title') { this.attract(); return; }
+    if (this.state !== 'playing') return;
+
+    const turnV = this.player.update(Input.dir);
+    if (this.dustCd > 0) this.dustCd--;
+    if (turnV && this.dustCd === 0) {              // 급선회 → 발밑 먼지
+      Effects.dust(this.player.x + this.player.w / 2, Math.sign(turnV));
+      this.dustCd = 5;
+    }
+
+    if (++this.spawnTimer >= this.spawnInterval) {
+      this.spawnTimer = 0;
+      if (this.obstacles.length < 64) this.obstacles.push(new Obstacle(this.pickType(), this.speedMul));   // 안전 상한
+      // 점수에 비례해 부드럽게 빨라지고, 약간의 랜덤으로 리듬에 변화를 줌
+      const base = Math.max(CONFIG.spawn.minInterval, CONFIG.spawn.startInterval * Math.pow(CONFIG.spawn.decay, this.diff));
+      this.spawnInterval = base * (0.75 + Math.random() * 0.5);
+    }
+
+    const box = this.player.hitbox;
+    const alive = [];
+    for (const ob of this.obstacles) {
+      ob.update();
+      if (ob.type === 'diarrhea' && ob.age % 3 === 0) Effects.trail(ob);
+      if (ob.type === 'gold' && ob.age % 6 === 0) Effects.sparkle(ob.x, ob.hy, 1);
+      if (ob.hits(box)) {
+        if (ob.type === 'gold') {                  // 황금 똥은 먹는 것!
+          Effects.sparkle(ob.x, ob.hy, 22);
+          Effects.popup(ob.x, ob.hy - 24, `+${CONFIG.goldBonus}`);
+          Sound.gold();
+          this.addScore(CONFIG.goldBonus);
+          continue;
+        }
+        this.die();
+        return;
+      }
+      if (ob.landed) this.land(ob); else alive.push(ob);
+    }
+    this.obstacles = alive;
+  },
+
+  get diff() { return this.score / CONFIG.levelScore; },               // 연속적인 난이도 값 (100점 = 1.0)
+  get level() { return 1 + Math.floor(this.score / CONFIG.levelScore); },
+  get speedMul() { return Math.min(CONFIG.maxSpeedMul, 1 + CONFIG.speedPerLevel * this.diff); },
+
+  pickType() {
+    const lv = this.level;
+    const table = [
+      ['gold', CONFIG.goldChance],
+      ['giant', lv >= CONFIG.giantLevel ? CONFIG.giantChance : 0],
+      ['diarrhea', lv >= CONFIG.diarrheaLevel ? CONFIG.diarrheaChance : 0]
+    ];
+    let r = Math.random();
+    for (const [name, p] of table) { if (r < p) return name; r -= p; }
+    return 'normal';
+  },
+
+  addScore(n) {
+    this.score += n;
+    const lv = this.level;
+    if (lv > this.lastLevel) {                     // 100점마다 LEVEL UP (골드로 건너뛴 레벨도 한 번에 처리)
+      this.lastLevel = lv;
+      this.levelUpT = CONFIG.levelUpFrames;
+      Sound.levelUp();
+    }
+    if (this.score > this.highScore) {             // 최고 기록 자동 저장
+      if (!this.newRecord && this.highScore > 0) this.badgeT = 120;   // 기존 기록을 처음 넘는 순간 배지
+      this.newRecord = true;
+      this.highScore = this.score;
+      Store.save(this.highScore);
+    }
+  },
+
+  land(ob) {
+    if (ob.type === 'gold') { Effects.sparkle(ob.x, GROUND_Y - 10, 8); return; }   // 놓친 황금 똥: 점수 없음
+    Effects.splat(ob);
+    const giant = ob.type === 'giant';
+    Sound.land(giant);
+    if (giant) this.shake = Math.max(this.shake, CONFIG.giantShakeFrames);          // 화면이 살짝 울림
+    this.addScore(CONFIG.scorePerDrop);
+  },
+
+  die() {
+    this.state = 'gameover';
+    this.gameOverAt = performance.now();
+    this.shake = CONFIG.shakeFrames;
+    this.flash = 4;
+    Sound.gameOver();
+  },
+
+  badge(str, cx, cy) {
+    const ctx = this.ctx;
+    ctx.font = `24px ${FONT}`;
+    const w = ctx.measureText(str).width + 24, h = 30;
+    ctx.fillStyle = '#000';    ctx.fillRect(cx - w / 2 - 3, cy - h / 2 - 3, w + 6, h + 6);
+    ctx.fillStyle = '#e03c3c'; ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+    ctx.fillStyle = Math.floor(performance.now() / 250) % 2 ? '#ffe14d' : '#ffffff';
+    ctx.textAlign = 'center';  ctx.fillText(str, cx, cy + 6);
+  },
+
+  // 타이틀 배경 연출: 충돌/점수 없이 똥만 떨어졌다 터진다
+  attract() {
+    if (++this.spawnTimer >= 28) {
+      this.spawnTimer = 0;
+      const r = Math.random();
+      const ob = new Obstacle(r < 0.08 ? 'gold' : r < 0.16 ? 'giant' : r < 0.26 ? 'diarrhea' : 'normal', 1);
+      const cx = CONFIG.width / 2, gap = ob.half + 30;             // 중앙 캐릭터는 피해서 낙하
+      if (Math.abs(ob.x - cx) < gap) ob.x = ob.x < cx ? cx - gap : cx + gap;
+      ob.x = Math.max(ob.half, Math.min(CONFIG.width - ob.half, ob.x));
+      this.obstacles.push(ob);
+    }
+    prune(this.obstacles, ob => {
+      ob.update();
+      if (!ob.landed) return true;
+      if (ob.type === 'gold') Effects.sparkle(ob.x, GROUND_Y - 10, 8); else Effects.splat(ob);
+      return false;
+    });
+  },
+
+  drawTitle() {
+    const ctx = this.ctx, W = CONFIG.width, px = CONFIG.px;
+    let y = 150;
+    if (Logo.img) {
+      const s = Logo.scale, w = Logo.img.width * s, h = Logo.img.height * s;
+      const bob = Math.round(Math.sin(this.tick / 20) * 2) * px;        // 둥실둥실
+      ctx.drawImage(Logo.img, Math.round((W - w) / 2 / px) * px, 90 + bob, w, h);
+      y = 90 + h;
+    }
+    this.text('- ARCADE EDITION -', W / 2, y + 34, `24px ${FONT}`, '#8cff8c');
+    this.text(`HIGH SCORE ${String(this.highScore).padStart(5, '0')}`, W / 2, 340, `24px ${FONT}`, '#ffffff');
+    if (Math.floor(this.tick / 30) % 2 === 0) this.text('PRESS SPACE OR TAP TO START', W / 2, 400, `24px ${FONT}`, '#ffe14d');
+    this.text('← → / A D / 화면 좌우 터치: 이동', W / 2, 452, `12px ${FONT}`, '#ffffff');
+    this.text('M: 소리 ON/OFF     C: CRT 효과 ON/OFF', W / 2, 474, `12px ${FONT}`, '#ffffff');
+  },
+
+  drawHitboxes(ctx) {
+    ctx.strokeStyle = '#00ff66'; ctx.lineWidth = 1;
+    const b = this.player.hitbox;
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    for (const o of this.obstacles) { ctx.beginPath(); ctx.arc(o.x, o.hy, o.r, 0, Math.PI * 2); ctx.stroke(); }
+  },
+
+  text(str, x, y, font, color, align = 'center') {
+    const ctx = this.ctx;
+    ctx.font = font; ctx.textAlign = align;
+    ctx.fillStyle = '#000'; ctx.fillText(str, x + 2, y + 2);   // 도트풍 하드 섀도
+    ctx.fillStyle = color;  ctx.fillText(str, x, y);
+  },
+
+  render() {
+    const ctx = this.ctx, { width: W, height: H } = CONFIG;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.save();
+    if (this.shake > 0) {                          // 도트 격자에 맞춘 스크린 셰이크 (시간이 갈수록 감쇠)
+      const px = CONFIG.px, a = CONFIG.shakeAmp * this.shake / CONFIG.shakeFrames;
+      ctx.translate(Math.round((Math.random() * 2 - 1) * a / px) * px, Math.round((Math.random() * 2 - 1) * a / px) * px);
+    }
+    Background.draw(ctx);
+    Effects.drawSplats(ctx);
+    this.obstacles.forEach(o => o.draw(ctx));
+    this.player.draw(ctx, this.state === 'gameover');
+    Effects.drawParticles(ctx);
+    if (this.debug) this.drawHitboxes(ctx);
+    ctx.restore();
+
+    const hud = this.state !== 'title';
+    if (hud) this.text(`SCORE ${String(this.score).padStart(5, '0')}`, 12, 28, `24px ${FONT}`, '#ffe14d', 'left');
+    if (hud) this.text(`HI    ${String(this.highScore).padStart(5, '0')}`, 12, 48, `24px ${FONT}`, '#ffffff', 'left');
+    if (hud) this.text(`LV ${this.level}`, 12, 68, `24px ${FONT}`, '#8cff8c', 'left');
+    UI.draw(ctx);
+    if (this.state === 'title') this.drawTitle();
+    if (this.debug) this.text(`OBJ ${this.obstacles.length}  FX ${Effects.particles.length}/${Effects.splats.length}`, 12, H - 10, `12px ${FONT}`, '#ffffff', 'left');
+    if (this.state === 'playing') {
+      if (this.levelUpT > 0 && Math.floor(this.levelUpT / 5) % 2 === 0) {      // 중앙에서 깜빡
+        this.text('LEVEL UP!', W / 2, H * 0.32, `48px ${FONT}`, '#ffe14d');
+        this.text(`LEVEL ${this.level}`, W / 2, H * 0.32 + 32, `24px ${FONT}`, '#ffffff');
+      }
+      if (this.badgeT > 0 && Math.floor(this.badgeT / 8) % 2 === 0) this.badge('NEW RECORD!', W / 2, 110);
+    }
+    if (this.flash > 0) {                          // 피격 순간 하얀 번쩍임
+      ctx.fillStyle = `rgba(255,255,255,${0.6 * this.flash / 4})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (this.state === 'gameover') {
+      ctx.fillStyle = 'rgba(10,10,40,0.65)';
+      ctx.fillRect(0, 0, W, H);
+      this.text('GAME OVER', W / 2, H / 2 - 30, `48px ${FONT}`, '#ff5a5a');
+      this.text(`최종 점수: ${this.score}`, W / 2, H / 2 + 14, `24px ${FONT}`, '#ffffff');
+      this.text('다시 시작: Space 또는 클릭/터치', W / 2, H / 2 + 54, `24px ${FONT}`, '#ffe14d');
+      this.text(`HIGH SCORE: ${this.highScore}`, W / 2, H / 2 + 84, `24px ${FONT}`, '#8cff8c');
+      if (this.newRecord && this.score > 0) this.badge('NEW RECORD!', W / 2, H / 2 - 84);
+    }
+  }
+};
+
+Game.init();
+</script>
+</body>
+</html>

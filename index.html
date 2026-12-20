@@ -346,20 +346,10 @@ const ITEMS=[
  {id:'rod7',cat:'rod',n:'심연의 군주',e:'🌀',p:0,hidden:true,d:'히든. 흰 바 +32%p, 조작감 +120, 희귀 x1.5, 입질 -25%, 소용돌이 스킬',fx:{size:.32,ctl:1.2,rare:1.5,wait:.75,slow:.08,gain:.07,drain:.06}},
  {id:'reel0',cat:'reel',n:'기본 릴',e:'⚙️',p:0,d:'기본 장비',fx:{}},
  {id:'reel1',cat:'reel',n:'구리 릴',e:'🥉',p:700,d:'게이지 충전 +3%p/초, 감소 -2%p/초',fx:{gain:.03,drain:.02}},
- {id:'reel3',cat:'reel',n:'강철 릴',e:'🔩',p:1800,d:'게이지 충전 +4.5%p/초, 감소 -3%p/초',fx:{gain:0.045,drain:0.03}},
- {id:'reel4',cat:'reel',n:'은 릴',e:'🥈',p:3200,d:'게이지 충전 +5.5%p/초, 감소 -4%p/초',fx:{gain:0.055,drain:0.04}},
  {id:'reel2',cat:'reel',n:'황금 릴',e:'🥇',p:5000,d:'게이지 충전 +7%p/초, 감소 -5%p/초',fx:{gain:.07,drain:.05}},
- {id:'reel5',cat:'reel',n:'백금 릴',e:'💠',p:9000,d:'게이지 충전 +9%p/초, 감소 -6.5%p/초',fx:{gain:0.09,drain:0.065}},
- {id:'reel6',cat:'reel',n:'미스릴 릴',e:'🔷',p:20000,d:'게이지 충전 +11%p/초, 감소 -8%p/초',fx:{gain:0.11,drain:0.08}},
- {id:'reel7',cat:'reel',n:'용린 릴',e:'🐉',p:45000,d:'게이지 충전 +14%p/초, 감소 -10%p/초',fx:{gain:0.14,drain:0.1}},
  {id:'bait1',cat:'bait',n:'반짝 미끼',e:'✨',p:900,d:'희귀 이상 출현 x1.3, 물고기 속도 -3%',fx:{rare:1.3,slow:.03}},
- {id:'bait4',cat:'bait',n:'새우살 미끼',e:'🦐',p:2500,alias:'bait1',d:'희귀 이상 x1.2, 속도 -4%, 반짝 미끼 취향 물고기도 유혹',fx:{rare:1.2,slow:.04}},
  {id:'bait2',cat:'bait',n:'은빛 루어',e:'🪝',p:4000,d:'희귀 이상 출현 x1.7, 물고기 속도 -6%',fx:{rare:1.7,slow:.06}},
- {id:'bait5',cat:'bait',n:'은빛 지렁이',e:'🪱',p:6000,alias:'bait2',d:'희귀 이상 x1.5, 입질 대기 -10%, 은빛 루어 취향 물고기도 유혹',fx:{rare:1.5,wait:.9}},
- {id:'bait6',cat:'bait',n:'진주 미끼',e:'🫧',p:11000,alias:'bait2',d:'희귀 이상 x1.8, 속도 -8%, 판매가 +10%',fx:{rare:1.8,slow:.08,sell:1.1}},
  {id:'bait3',cat:'bait',n:'심해 루어',e:'🌀',p:14000,d:'희귀 이상 출현 x2.4, 물고기 속도 -10%',fx:{rare:2.4,slow:.1}},
- {id:'bait7',cat:'bait',n:'심해 오징어 미끼',e:'🦑',p:22000,alias:'bait3',d:'희귀 이상 x2.7, 속도 -11%, 심해 루어 취향 물고기도 유혹',fx:{rare:2.7,slow:.11}},
- {id:'bait8',cat:'bait',n:'용궁 황금 미끼',e:'💎',p:50000,alias:'bait3',d:'희귀 이상 x3.2, 속도 -13%, 입질 대기 -15%',fx:{rare:3.2,slow:.13,wait:.85}},
  {id:'spec1',cat:'spec',n:'어군 탐지기',e:'📡',p:1500,d:'입질 대기 시간 -20%',fx:{wait:.8}},
  {id:'spec2',cat:'spec',n:'행운의 주판',e:'🧮',p:3000,d:'판매 가격 +15%',fx:{sell:1.15}},
  {id:'spec3',cat:'spec',n:'심해 소나',e:'🛰️',p:9000,d:'입질 대기 시간 -40%',fx:{wait:.6}},
@@ -372,8 +362,8 @@ function calcFx(){
   for(const id of ids){const f=item(id).fx;for(const k in f){if(k==='rare'||k==='wait'||k==='sell')FX[k]*=f[k];else FX[k]+=f[k]}}
 }
 const SK='fishdex_v1';let dex={},autoSell=false,modalOpen=false,sold=false,owned=['rod0','reel0'],eq={rod:'rod0',reel:'reel0',bait:null},streak=0,best=0,lastS=0,inv=[];
-try{const s=JSON.parse(localStorage.getItem(SK)||'{}');dex=s.dex||{};gold=s.gold||0;autoSell=!!s.auto;best=s.best||0;streak=s.streak>0?s.streak|0:0;lastS=streak;inv=Array.isArray(s.inv)?s.inv.filter(x=>x&&typeof x.n==='string'&&x.p>=0):[];owned=[...new Set(['rod0','reel0',...(s.owned||[])])].filter(item);eq=Object.assign(eq,s.eq||{});if(!owned.includes(eq.rod))eq.rod='rod0';if(!owned.includes(eq.reel))eq.reel='reel0';if(eq.bait&&!owned.includes(eq.bait))eq.bait=null}catch(e){}
-function save(){try{localStorage.setItem(SK,JSON.stringify({dex,gold,auto:autoSell,owned,eq,best,inv,streak}))}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem(SK)||'{}');dex=s.dex||{};gold=s.gold||0;autoSell=!!s.auto;best=s.best||0;inv=Array.isArray(s.inv)?s.inv.filter(x=>x&&typeof x.n==='string'&&x.p>=0):[];owned=[...new Set(['rod0','reel0',...(s.owned||[])])].filter(item);eq=Object.assign(eq,s.eq||{});if(!owned.includes(eq.rod))eq.rod='rod0';if(!owned.includes(eq.reel))eq.reel='reel0';if(eq.bait&&!owned.includes(eq.bait))eq.bait=null}catch(e){}
+function save(){try{localStorage.setItem(SK,JSON.stringify({dex,gold,auto:autoSell,owned,eq,best,inv}))}catch(e){}}
 function updateHud(){calcFx();showStreak();$('rodName').textContent=item(eq.rod).n;const n=Object.keys(dex).length;$('gold').textContent=gold.toLocaleString()+' G';$('codexTxt').textContent=n+' / '+FISH.length;$('codexBar').style.transform='scaleX('+n/FISH.length+')'}
 updateHud();
 
@@ -464,10 +454,9 @@ const todTxt=$('todTxt'),todSub=$('todSub'),todMark=$('todMark');let todI=-1;
 function updTod(p){const v=Math.round(p*800);if(v!==tmV){tmV=v;todMark.style.transform='translate3d('+p*todW+'px,0,0)'}const i=Math.round(p*4)%4;if(i!==todI){todI=i;todTxt.textContent=TOD[i][0]+' '+TOD[i][1];todSub.textContent=TOD[i][2]}}
 function phIdx(){return Math.round(curPh*4)%4}
 function pickFish(){
-  const eb=eq.bait?(item(eq.bait).alias||eq.bait):null;
-  const rm=FX.rare*(feverOn?2:1)*(T<luckUntil?1.5:1)*(wx==='A'?10:1),w={C:55,R:25*rm,E:12*rm,L:8*rm,M:4*rm,T:.84*rm},ph=phIdx(),cnt={};
+  const rm=FX.rare*(feverOn?2:1)*(T<luckUntil?1.5:1)*(wx==='A'?10:1),w={C:55,R:25*rm,E:12*rm,L:8*rm,M:4*rm,T:1.58*rm},ph=phIdx(),cnt={};
   FISH.forEach(f=>cnt[f.t]=(cnt[f.t]||0)+1);
-  const ws=FISH.map(f=>{let m=1;if(f.tm==='N')m=ph===3?3:ph===1?.12:.8;else if(f.tm==='D')m=ph===1?2.2:ph===3?.25:1;if(f.bt===eb)m*=2.5;if(f.wx!=='-')m*=f.wx===wx?(wx==='C'?2:8):(f.wx==='C'?.6:.04);return w[f.t]/cnt[f.t]*m});
+  const ws=FISH.map(f=>{let m=1;if(f.tm==='N')m=ph===3?3:ph===1?.12:.8;else if(f.tm==='D')m=ph===1?2.2:ph===3?.25:1;if(f.bt===eq.bait)m*=2.5;if(f.wx!=='-')m*=f.wx===wx?(wx==='C'?2:8):(f.wx==='C'?.6:.04);return w[f.t]/cnt[f.t]*m});
   let r=Math.random()*ws.reduce((a,b)=>a+b,0);
   for(let i=0;i<FISH.length;i++){r-=ws[i];if(r<=0)return FISH[i]}
   return FISH[0];
@@ -483,7 +472,7 @@ const RS={
  rod5:{w0:8,w1:2.2,c:['#9a86ff','#5a4bd1'],grip:'#2a1d4a'},
  rod6:{w0:9.5,w1:2.6,c:['#ffe08a','#ff9ac8'],grip:'#4a2a12'},
  rod7:{w0:10,w1:2.6,c:['#242b5c','#0c1028'],grip:'#07070f'}};
-const RK={rod0:1,rod1:1.06,rod2:1.12,rod3:1.2,rod4:1.14,rod5:1.24,rod6:1.3,rod7:1.34},RC={reel0:'#8c97a3',reel1:'#c47a45',reel2:'#ffd24a',reel3:'#8fa3b5',reel4:'#d7dde3',reel5:'#bfe9ff',reel6:'#5fe0ff',reel7:'#ff8a5c'};
+const RK={rod0:1,rod1:1.06,rod2:1.12,rod3:1.2,rod4:1.14,rod5:1.24,rod6:1.3,rod7:1.34},RC={reel0:'#8c97a3',reel1:'#c47a45',reel2:'#ffd24a'};
 let flT0=-9;
 function rodGeom(){const k=RK[eq.rod]||1;return{B:{x:W*.94,y:H},v:{x:-W*.16*k,y:-H*.4*k}}}
 function rodTipBase(){const g=rodGeom();return{x:g.B.x+g.v.x,y:g.B.y+g.v.y}}
@@ -724,7 +713,7 @@ function hint(f){const b=item(f.bt);return '<div class="hint"><span>'+TM[f.tm]+'
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 // 날씨
-let wx='C',wxPrev='C',wxPA=0,wxEnd=0,wxDur=1,wxA=1,wxShown='',uiW=0,aSec=-1,rn,sn;
+let wx='C',wxEnd=0,wxDur=1,wxA=1,wxShown='',uiW=0,aSec=-1,rn,sn;
 const NR=110,NSN=90,WX={C:['☀️','맑음'],R:['🌧️','비'],S:['❄️','눈'],A:['🌌','오로라']};
 const wxTxt=$('wxTxt'),auroraChip=$('auroraChip'),auroraT=$('auroraT'),auroraBar=$('auroraBar');
 const aurSpr=c=>spr(8,128,x=>{const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'rgba('+c+',0)');g.addColorStop(.3,'rgba('+c+',.85)');g.addColorStop(.7,'rgba('+c+',.4)');g.addColorStop(1,'rgba('+c+',0)');x.fillStyle=g;x.fillRect(0,0,8,128)}),aurG=aurSpr('90,255,200'),aurP=aurSpr('170,120,255');
@@ -735,7 +724,7 @@ function nextWx(){
   if(wx!=='A'){if(r<.15)n='A';else if(r<.41)n='R';else if(r<.63)n='S'}
   wxDur=n==='A'?45:n==='C'?40+Math.random()*50:50+Math.random()*40;wxEnd=T+wxDur;
   if(n===wx)return;
-  wxPrev=wx;wxPA=wxA;wx=n;wxA=0;
+  wx=n;wxA=0;
   if(n==='A'){banner('🌌 오로라 출현!','45초간 희귀 이상 출현 확률이 10배가 돼요',4200);sfx.fever()}
   else if(n==='R')banner('🌧️ 비가 내리기 시작했어요','비의 물고기가 모여들어요',2800);
   else if(n==='S')banner('❄️ 눈이 내려요','눈의 물고기가 모여들어요',2800);
@@ -747,28 +736,25 @@ function wxStep(dt){
   if(wx!==wxShown){wxShown=wx;wxTxt.textContent=WX[wx][0]+' '+WX[wx][1];auroraChip.classList.toggle('show',wx==='A')}
   if(wx==='A'&&(uiW+=dt)>=.1){uiW=0;const l=wxEnd-T,c=Math.ceil(l);if(c!==aSec){aSec=c;auroraT.textContent=c+'초'}auroraBar.style.transform='scaleX('+l/wxDur+')'}
 }
-function drawWx(w,a,dt){
-  ctx.save();
-  if(w==='R'){
-    ctx.globalAlpha=a;ctx.fillStyle='rgba(40,60,85,.16)';ctx.fillRect(0,0,W,H);
-    ctx.globalAlpha=a*.55;ctx.strokeStyle='#cfe3ff';ctx.lineWidth=1;ctx.beginPath();
+function drawWeather(dt){
+  if(wx==='C')return;
+  wxA=Math.min(1,wxA+dt*.8);ctx.save();
+  if(wx==='R'){
+    ctx.globalAlpha=wxA;ctx.fillStyle='rgba(40,60,85,.16)';ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=wxA*.55;ctx.strokeStyle='#cfe3ff';ctx.lineWidth=1;ctx.beginPath();
     for(let i=0;i<NR;i++){const j=i*3;rn[j+1]+=rn[j+2]*dt;rn[j]-=rn[j+2]*.12*dt;if(rn[j+1]>H){rn[j+1]=-16;rn[j]=Math.random()*(W+120)}ctx.moveTo(rn[j],rn[j+1]);ctx.lineTo(rn[j]-3,rn[j+1]+13)}
     ctx.stroke();
-    if(Math.random()<dt*16*a)ripple(Math.random()*W,hor+12+Math.random()*(H-hor-24),16+Math.random()*14,.32*a,1.4);
-  }else if(w==='S'){
-    ctx.globalAlpha=a;ctx.fillStyle='rgba(225,238,255,.07)';ctx.fillRect(0,0,W,H);
-    ctx.globalAlpha=a*.85;ctx.fillStyle='#fff';ctx.beginPath();
+    if(Math.random()<dt*16)ripple(Math.random()*W,hor+12+Math.random()*(H-hor-24),16+Math.random()*14,.32,1.4);
+  }else if(wx==='S'){
+    ctx.globalAlpha=wxA;ctx.fillStyle='rgba(225,238,255,.07)';ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=wxA*.85;ctx.fillStyle='#fff';ctx.beginPath();
     for(let i=0;i<NSN;i++){const j=i*3;sn[j+1]+=sn[j+2]*dt;sn[j]+=Math.sin(T*.7+i)*14*dt;if(sn[j+1]>H){sn[j+1]=-6;sn[j]=Math.random()*W}const z=1.4+sn[j+2]*.035;ctx.rect(sn[j],sn[j+1],z,z)}
     ctx.fill();
   }else{
     ctx.globalCompositeOperation='lighter';const N=36,cw=W/N;
-    for(let i=0;i<N;i++){const f=Math.sin(T*.5+i*.35)*.5+.5,g=Math.sin(T*.31+i*.17+1.3)*.5+.5;ctx.globalAlpha=a*(.25+.35*f);ctx.drawImage(i%3?aurG:aurP,i*cw,hor*(.02+.2*g),cw+1,hor*(.32+.32*f))}
+    for(let i=0;i<N;i++){const f=Math.sin(T*.5+i*.35)*.5+.5,g=Math.sin(T*.31+i*.17+1.3)*.5+.5;ctx.globalAlpha=wxA*(.25+.35*f);ctx.drawImage(i%3?aurG:aurP,i*cw,hor*(.02+.2*g),cw+1,hor*(.32+.32*f))}
   }
   ctx.restore();
-}
-function drawWeather(dt){
-  if(wxPrev!=='C'){wxPA-=dt*.5;if(wxPA<=0){wxPA=0;wxPrev='C'}else drawWx(wxPrev,wxPA,dt)}
-  if(wx!=='C'){wxA=Math.min(1,wxA+dt*.5);drawWx(wx,wxA,dt)}
 }
 
 // 인벤토리
@@ -805,8 +791,8 @@ function renderRods(){if(!rodEl.classList.contains('show'))return;
   const r=item(rsel),f=r.fx,rl=item(eq.reel),bt=eq.bait?item(eq.bait):null;
   rstat.innerHTML='<h3>'+r.e+' '+r.n+'</h3><h4>선택한 낚싯대</h4>'+sb('흰 바 크기',f.size||0,.35,'+'+pc(f.size||0)+'%p')+sb('조작감',f.ctl||0,1.3,'+'+pc(f.ctl||0))
    +'<h4>현재 장비 합산 <small>'+item(eq.rod).n+', '+rl.n+', '+(bt?bt.n:'미끼 없음')+'</small></h4>'
-   +sb('흰 바 크기',FX.size,.35,'+'+pc(FX.size)+'%p')+sb('조작감',FX.ctl,1.3,'+'+pc(FX.ctl))+sb('게이지 충전',FX.gain,.16,'+'+pc(FX.gain)+'%p')+sb('게이지 감소 완화',FX.drain,.12,'-'+pc(FX.drain)+'%p')
-   +sb('행운(희귀 이상)',FX.rare-1,4,'x'+FX.rare.toFixed(1))+sb('물고기 속도 감소',FX.slow,.25,'-'+pc(FX.slow)+'%')+sb('입질 대기 단축',1-FX.wait,.7,'-'+pc(1-FX.wait)+'%')+sb('판매가 보너스',FX.sell-1,.6,'+'+pc(FX.sell-1)+'%');
+   +sb('흰 바 크기',FX.size,.35,'+'+pc(FX.size)+'%p')+sb('조작감',FX.ctl,1.3,'+'+pc(FX.ctl))+sb('게이지 충전',FX.gain,.1,'+'+pc(FX.gain)+'%p')+sb('게이지 감소 완화',FX.drain,.07,'-'+pc(FX.drain)+'%p')
+   +sb('행운(희귀 이상)',FX.rare-1,1.4,'x'+FX.rare.toFixed(1))+sb('물고기 속도 감소',FX.slow,.15,'-'+pc(FX.slow)+'%')+sb('입질 대기 단축',1-FX.wait,.7,'-'+pc(1-FX.wait)+'%')+sb('판매가 보너스',FX.sell-1,.6,'+'+pc(FX.sell-1)+'%');
 }
 rlist.addEventListener('click',e=>{const b=e.target.closest('.buy'),d=e.target.closest('.ri');if(b){eq.rod=b.dataset.id;rsel=b.dataset.id;save();updateHud();sfx.click()}else if(d)rsel=d.dataset.id;else return;renderRods()});
 function openRods(){if(S.state==='fishing'||S.state==='result')return;modalOpen=true;rsel=eq.rod;rodEl.classList.add('show');renderRods()}
